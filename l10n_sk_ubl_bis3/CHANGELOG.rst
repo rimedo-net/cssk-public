@@ -8,6 +8,20 @@ Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Cha
 [Unreleased]
 ------------
 
+[18.0.3.3.1] — 2026-11-28
+-------------------------
+
+Added
+~~~~~
+
+* BT-25 / BT-26 on an invoice that cancels a delivered credit note (Odoo
+  reversal of an ``out_refund``): the corrective invoice names the credit note
+  it corrects, as a credit note already names its invoice (§ 71 ods. 2 zákona
+  o DPH).
+* Received UBL: the supplier IBAN (BT-84, ``PaymentMeans/PayeeFinancialAccount``)
+  is imported onto the vendor bill's bank account, so a payment can go out
+  without retyping it.
+
 [18.0.3.2.1] — 2026-11-25
 -------------------------
 
