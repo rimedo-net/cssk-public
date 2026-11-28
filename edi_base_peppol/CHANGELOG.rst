@@ -8,6 +8,26 @@ Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Cha
 [Unreleased]
 ------------
 
+[18.0.1.7.0] — 2026-11-28
+-------------------------
+
+Added
+~~~~~
+
+- **Peppol in the invoice lists.** Customer invoices and vendor bills show
+  *Customer on Peppol* (customers only) and *Peppol*, the state of the latest
+  Peppol message: the one sent for a customer document, the one received for
+  a vendor bill (badges; both columns can be hidden). *Peppol Invoice
+  Response* is available as an optional column. The new stored field
+  ``account.move.peppol_state`` adds the filters *Peppol: in progress*,
+  *Peppol: delivered / received*, *Peppol: error* and *Group by Peppol*.
+
+Fixed
+~~~~~
+
+- Test ``test_the_migration_keeps_what_was_sending`` flushes the ORM before the
+  raw-SQL migration it calls (it failed on every run; no code change).
+
 Added
 ~~~~~
 

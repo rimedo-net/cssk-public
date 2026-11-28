@@ -968,3 +968,69 @@ msgstr "Odberateľ v Peppol"
 #: code:addons/edi_base_peppol/models/account_move.py:0
 msgid "Set the customer first."
 msgstr "Najprv vyplňte odberateľa."
+
+#. module: edi_base_peppol
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__account_move__peppol_state__draft
+msgid "Draft"
+msgstr "Koncept"
+
+#. module: edi_base_peppol
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__account_move__peppol_state__ready
+msgid "Ready"
+msgstr "Pripravená"
+
+#. module: edi_base_peppol
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__account_move__peppol_state__queued
+msgid "Queued"
+msgstr "Vo fronte"
+
+#. module: edi_base_peppol
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__account_move__peppol_state__sending
+msgid "Sending"
+msgstr "Odosiela sa"
+
+#. module: edi_base_peppol
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__account_move__peppol_state__sent
+msgid "Sent"
+msgstr "Odoslaná"
+
+#. module: edi_base_peppol
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__account_move__peppol_state__received
+msgid "Received"
+msgstr "Prijatá"
+
+#. module: edi_base_peppol
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__account_move__peppol_state__error
+msgid "Error"
+msgstr "Chyba"
+
+#. module: edi_base_peppol
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__account_move__peppol_state__done
+msgid "Done"
+msgstr "Doručená"
+
+#. module: edi_base_peppol
+#: model:ir.model.fields,field_description:edi_base_peppol.field_account_move__peppol_state
+#: model_terms:ir.ui.view,arch_db:edi_base_peppol.view_account_invoice_filter_peppol
+msgid "Peppol"
+msgstr "Peppol"
+
+#. module: edi_base_peppol
+#: model_terms:ir.ui.view,arch_db:edi_base_peppol.view_account_invoice_filter_peppol
+msgid "Peppol: in progress"
+msgstr "Peppol: prebieha"
+
+#. module: edi_base_peppol
+#: model_terms:ir.ui.view,arch_db:edi_base_peppol.view_account_invoice_filter_peppol
+msgid "Peppol: delivered / received"
+msgstr "Peppol: doručené / prijaté"
+
+#. module: edi_base_peppol
+#: model_terms:ir.ui.view,arch_db:edi_base_peppol.view_account_invoice_filter_peppol
+msgid "Peppol: error"
+msgstr "Peppol: chyba"
+
+#. module: edi_base_peppol
+#: model:ir.model.fields,help:edi_base_peppol.field_account_move__peppol_state
+msgid "State of the latest Peppol message of this document: the one sent for a customer invoice or credit note, the one received for a vendor bill. Stored so the invoice lists can show, filter and group by it."
+msgstr "Stav poslednej Peppol správy dokladu: odoslanej pri vydanej faktúre alebo dobropise, prijatej pri dodávateľskej faktúre. Uložený, aby sa podľa neho dalo v zoznamoch faktúr filtrovať a zoskupovať."
