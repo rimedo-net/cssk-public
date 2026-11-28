@@ -32,6 +32,9 @@
                         <setting>
                             <field name="ipostar_lookback_days"/>
                         </setting>
+                        <setting help="iPoštár's readable PDF of a received e-invoice, attached to the vendor bill.">
+                            <field name="ipostar_pdf_preview"/>
+                        </setting>
                     </block>
                     <block title="Transport" name="ipostar_transport_block">
                         <setting help="Only matters with several Peppol transports installed (e.g. ePošťák too).">

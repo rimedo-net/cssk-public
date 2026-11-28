@@ -11,6 +11,8 @@ REST API (https://ipostar.app/vyvojari), authenticated by ``X-API-Key: ipk_…``
   ``SENT`` means the receiver's access point took it. ``mls`` carries the
   Message Level Status (``ACCEPTED`` / ``REJECTED`` + ``mls_reason``).
 * ``GET /inbox`` + ``GET /inbox/{id}/xml`` — received documents.
+* ``GET /inbox/{id}/pdf`` — iPoštár's readable preview of a received
+  document, attached to the vendor bill (``ipostar.inbound.pdf_preview``).
 
 There is no separate sandbox URL: a new iPoštár account *is* in sandbox until
 switched over, and every send answer says so (``sandbox``). That flag is
@@ -65,6 +67,12 @@ TIMEOUT = 60
 # iPoštár validates documents up to 5 MB; embedded attachments are base64,
 # a third larger than the files themselves.
 MAX_DOCUMENT_BYTES = 5 * 1024 * 1024
+
+# ipostar.inbound.pdf_preview: when a received bill gets iPoštár's PDF preview.
+PDF_PREVIEW_MISSING = "missing"  # only when the document embeds no PDF
+PDF_PREVIEW_ALWAYS = "always"
+PDF_PREVIEW_NEVER = "never"
+PDF_PREVIEW_MODES = (PDF_PREVIEW_MISSING, PDF_PREVIEW_ALWAYS, PDF_PREVIEW_NEVER)
 
 # Statuses of GET /invoices/{id}
 STATUS_PENDING = {"QUEUED", "SENDING", "ISSUED"}
@@ -500,6 +508,33 @@ class IpostarConnector(models.TransientModel):
             "is kept, so the same period is read again.",
             summary=summary, reasons="; ".join(reasons),
         ))
+
+    def _pdf_preview_mode(self):
+        mode = self.env["ir.config_parameter"].sudo().get_param(
+            "ipostar.inbound.pdf_preview"
+        )
+        return mode if mode in PDF_PREVIEW_MODES else PDF_PREVIEW_MISSING
+
+    def _fetch_inbox_pdf(self, doc_id):
+        """``GET /inbox/{id}/pdf``: iPoštár's own readable preview of a
+        received document (not the PDF embedded in the UBL). Best effort:
+        returns the PDF bytes, or ``None`` when it cannot be had."""
+        try:
+            cfg = self._validate_config()
+            response = self._request(
+                cfg, "GET", "/inbox/%s/pdf" % quote(str(doc_id), safe=""),
+                raw=True,
+            )
+        except (UserError, IpostarApiError) as e:
+            _logger.warning("iPoštár: no PDF preview for inbox %s: %s", doc_id, e)
+            return None
+        content = response.content or b""
+        if not content.startswith(b"%PDF-"):
+            _logger.warning(
+                "iPoštár: inbox %s preview is not a PDF (%s bytes)", doc_id, len(content)
+            )
+            return None
+        return content
 
     def _acknowledge_inbound(self, raw_id):
         # iPoštár has no acknowledge endpoint; dedup is by provider_interchange_id.

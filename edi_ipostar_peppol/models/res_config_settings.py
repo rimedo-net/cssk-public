@@ -40,6 +40,19 @@ class ResConfigSettings(models.TransientModel):
         help="Outcome of the most recent inbound poll. INCOMPLETE means some "
         "documents were not stored; the same period is read again next time.",
     )
+    ipostar_pdf_preview = fields.Selection(
+        [
+            ("missing", "When the invoice has no PDF"),
+            ("always", "Always"),
+            ("never", "Never"),
+        ],
+        string="iPoštár PDF preview",
+        config_parameter="ipostar.inbound.pdf_preview",
+        default="missing",
+        help="Attach iPoštár's readable PDF preview of a received e-invoice "
+        "to the vendor bill. By default only when the sender embedded no PDF "
+        "of their own.",
+    )
     # Same definition as edi_epostak_peppol, so either module can show it.
     peppol_transport = fields.Selection(
         selection="_selection_peppol_transport",

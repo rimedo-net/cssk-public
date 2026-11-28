@@ -47,12 +47,18 @@ Receive            ``GET /inbox?from=…`` + ``GET /inbox/{id}/xml``     cron *i
   listing that returns a full page (200) is split into two halves of the period
   until each half fits. At most 200 new documents are downloaded per run; the
   cron then triggers itself again.
+* **PDF preview.** iPoštár renders a readable PDF of every received document
+  (``GET /inbox/{id}/pdf``). It is attached to the vendor bill and made its
+  main attachment, in place of Odoo's rendered stand-in, when the sender
+  embedded no PDF of their own (setting
+  *iPoštár PDF preview*: when missing / always / never). A failed download
+  does not stop the import.
 
 Configuration
 =============
 
 #. *Settings ▸ EDI ▸ iPoštár*: API key (``ipk_…``), optionally the API URL
-   and the first-poll look-back. **Test connection** calls ``GET /account``.
+   and the first-poll look-back, and when to attach the PDF preview. **Test connection** calls ``GET /account``.
 #. **Peppol Transport**: with ePošťák installed as well, pick *iPoštár* here.
    Left empty and with no other transport, iPoštár is used.
 #. Company: enable e-invoice sending (``peppol_send_enabled``). Both the
