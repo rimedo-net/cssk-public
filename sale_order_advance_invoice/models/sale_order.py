@@ -552,19 +552,26 @@ class SaleOrder(models.Model):
         "transaction_ids.state",
         "transaction_ids.amount",
         "transaction_ids.last_state_change",
+        "transaction_ids.payment_id.date",
     )
     def _compute_advance_invoice_paid_date(self):
         for order in self:
             if not order.is_advance_invoice:
                 order.advance_invoice_paid_date = False
                 continue
-            done = order.transaction_ids.filtered(lambda t: t.state == "done").sorted(
-                "last_state_change", reverse=True
-            )
+            done = order.transaction_ids.filtered(lambda t: t.state == "done")
+            # The day the money arrived is the payment's own date, not the
+            # moment someone registered it (the transaction's state change).
+            dates = [
+                tx.payment_id.date
+                or (tx.last_state_change and tx.last_state_change.date())
+                for tx in done
+            ]
+            dates = [d for d in dates if d]
             done_amount = sum(done.mapped("amount"))
             order.advance_invoice_paid_date = (
-                done[0].last_state_change.date()
-                if done and done[0].last_state_change and not order.currency_id.is_zero(done_amount)
+                max(dates)
+                if dates and not order.currency_id.is_zero(done_amount)
                 else False
             )
             parent = order.advance_invoice_parent_order_id

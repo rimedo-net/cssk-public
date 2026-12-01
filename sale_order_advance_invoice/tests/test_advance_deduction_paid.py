@@ -12,6 +12,7 @@ their own taxes, plus whatever else was received gross and without VAT.
 from datetime import date
 
 from odoo import Command
+from odoo.tools.misc import format_date
 from odoo.tests import tagged
 
 from ..tools import advance_tax_doc_deadline
@@ -232,3 +233,22 @@ class TestAdvanceDeductionPaid(AdvanceInvoiceCommon):
             advance.advance_invoice_accounting_date_due,
             advance_tax_doc_deadline(advance.company_id, paid),
         )
+
+    # === THE PAYMENT DATE ===#
+
+    def test_the_paid_date_is_the_payment_s_date_not_its_registration(self):
+        """A payment received on the 18th but registered on the 1st is paid on the 18th."""
+        self._configure_advance_accounts()
+        advance = self._itemised_confirmed(self._order())
+        received = date(2026, 1, 18)
+        self._pay(advance, payment_date=received)
+        self.assertEqual(advance.advance_invoice_paid_date, received)
+
+        self._document(advance)
+        tax_doc = advance.invoice_ids.filtered(lambda m: m.state == "posted")
+        self.assertEqual(tax_doc.taxable_supply_date, received)
+        lines = tax_doc.invoice_line_ids.filtered(lambda l: l.display_type == "product")
+        paid_on = format_date(self.env, received)
+        self.assertTrue(lines)
+        for line in lines:
+            self.assertIn(paid_on, line.name)
