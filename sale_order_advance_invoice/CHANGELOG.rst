@@ -18,6 +18,15 @@ Added
 - The advance invoice list view has priority 32, so it can never become the
   default list of ``sale.order``. — 19.0.2.8.6.
 
+Fixed
+~~~~~
+
+- **A user who is not an administrator can register a payment on an advance
+  invoice.** The provider of the linking transaction was looked up as the
+  user, and ``payment.provider`` is readable by administrators only, so an
+  accountant got an access error. It is now looked up as superuser.
+  — 19.0.2.8.7.
+
 Carry-over to 18.0
 ~~~~~~~~~~~~~~~~~~
 

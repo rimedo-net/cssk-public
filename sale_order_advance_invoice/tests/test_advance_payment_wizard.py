@@ -1,3 +1,4 @@
+from odoo import Command
 from odoo.tests import Form
 
 from .common import AdvanceInvoiceCommon
@@ -26,6 +27,43 @@ class TestAdvancePaymentWizard(AdvanceInvoiceCommon):
         self.assertIn(
             wizard.payment_method_line_id,
             wizard.journal_id._get_available_payment_method_lines("inbound"))
+
+
+    def test_payment_registered_by_accountant(self):
+        """An accountant who is not an administrator registers the payment.
+
+        Payment providers are readable by administrators only; looking the
+        transaction's provider up as the user raised an access error.
+        """
+        if not self.env["account.journal"].search_count([
+            ("company_id", "=", self.env.company.id), ("type", "=", "bank"),
+        ]):
+            self.env["account.journal"].create({
+                "name": "Bank", "code": "TBNK", "type": "bank",
+            })
+        accountant = self.env["res.users"].create({
+            "name": "Accountant", "login": "advance_accountant",
+            "group_ids": [Command.set([
+                self.env.ref("account.group_account_manager").id,
+                self.env.ref("sales_team.group_sale_salesman_all_leads").id,
+            ])],
+        })
+        self.assertFalse(accountant.has_group("base.group_system"))
+        advance = self._advance(self._order())
+        advance.action_confirm()
+        journal = self.env["account.journal"].search(
+            [("type", "=", "bank"), ("company_id", "=", self.env.company.id)], limit=1
+        )
+        wizard = self.env["sale.order.manual.payment.wizard"].with_user(accountant).create({
+            "sale_order_id": advance.id,
+            "amount": advance.amount_total,
+            "journal_id": journal.id,
+            "payment_method_line_id": journal._get_available_payment_method_lines(
+                "inbound"
+            )[:1].id,
+        })
+        wizard.action_create_payment()
+        self.assertTrue(advance.transaction_ids.filtered(lambda tx: tx.payment_id))
 
 
 class TestAdvanceProductName(AdvanceInvoiceCommon):

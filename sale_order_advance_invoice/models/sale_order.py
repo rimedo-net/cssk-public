@@ -311,14 +311,21 @@ class SaleOrder(models.Model):
             empty_sections.with_context(sale_no_log_for_new_lines=True).unlink()
 
     def _get_fallback_provider(self):
+        """Provider for the transaction that links a manual payment.
+
+        Payment providers are readable by administrators only, while the
+        payment is registered by accountants and salespeople: look the
+        provider up as superuser.
+        """
         self.ensure_one()
-        provider = self.env["payment.provider"].search([
+        Provider = self.env["payment.provider"].sudo()
+        provider = Provider.search([
             ("code", "=", "none"),
             ("company_id", "=", self.company_id.id),
         ], limit=1)
         if provider:
             return provider
-        return self.env["payment.provider"].search([
+        return Provider.search([
             ("company_id", "=", self.company_id.id),
         ], limit=1)
 
@@ -337,7 +344,10 @@ class SaleOrder(models.Model):
 
     def _create_transaction_from_payment(self, payment):
         self.ensure_one()
-        provider = payment.payment_method_line_id.payment_provider_id or self._get_fallback_provider()
+        provider = (
+            payment.payment_method_line_id.payment_provider_id.sudo()
+            or self._get_fallback_provider()
+        )
         if not provider:
             raise UserError(_("No payment provider was found to create the transaction link."))
 
