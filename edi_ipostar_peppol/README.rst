@@ -26,9 +26,10 @@ Receive            ``GET /inbox?from=…`` + ``GET /inbox/{id}/xml``     cron *i
   leave it ``queued``; the next cron run retries.
 * **Size.** Documents over 5 MB are refused before they are sent.
 * **Sandbox.** iPoštár has no separate test URL. A new account stays in
-  sandbox until it is switched over in the customer zone; the API reports it
-  and the message is flagged ``is_test_mode``. The sandbox test recipient is
-  ``0245:9999999999``.
+  sandbox until it is switched over in the customer zone; the API reports it.
+  The sandbox test recipient is ``0245:9999999999``.
+* **Environments.** See *Environments* below: the environment is an explicit
+  setting with a key of its own, checked against iPoštár before every call.
 * **Receiving without an ack.** iPoštár has no acknowledge endpoint, and
   ``newForKey`` forgets a document once its XML is downloaded, before Odoo has
   stored it. Each poll therefore lists the inbox from **one day before the last
@@ -54,11 +55,56 @@ Receive            ``GET /inbox?from=…`` + ``GET /inbox/{id}/xml``     cron *i
   *iPoštár PDF preview*: when missing / always / never). A failed download
   does not stop the import.
 
+Environments
+============
+
+iPoštár tells a sandbox account from a live one only by the account behind
+the key, and a sandbox account can be switched over to production in the
+customer zone. So the key alone decided whether invoices were real, and a
+sandbox key whose account had gone live sent real invoices from a test
+database. Now:
+
+* **Environment** (``ipostar.environment``): *Sandbox* (default) or
+  *Production*. Each has its own key: ``ipostar.sandbox.api_key`` and
+  ``ipostar.production.api_key``. Switching never uses the other one.
+* **Checked before every send, poll, status query and PDF download:**
+  ``GET /account`` (cached 10 minutes per key and process) must report
+  ``sandbox: true`` in the sandbox and ``sandbox: false`` in production, and
+  its ``peppol_id`` must be the company's Peppol address (``0245:<DIČ>``).
+  In production the ``peppol_id`` is required; a sandbox account without one
+  passes (iPoštár still refuses an unknown sender). An answer without the
+  ``sandbox`` flag is refused.
+* **A production key is bound to the database.** Saving it in the settings
+  stores ``database.uuid`` and ``web.base.url`` (and who and when). If either
+  differs later (a copy of the database, another URL), or the database is
+  neutralized (``database.is_neutralized``), production is refused without
+  even asking iPoštár, until an administrator presses *This is the production
+  database: confirm the binding*. Keep ``web.base.url.freeze`` set on the
+  production server, otherwise an administrator logging in through another
+  address changes ``web.base.url`` and stops sending.
+* **When something does not match** nothing is sent, polled or queried. The
+  messages stay ``queued`` with the reason in *Error Details*, the last poll
+  says *not polled*, and the administrator (first EDI Manager, else first
+  Settings user) gets one To-Do on the company contact
+  (*iPoštár: nothing is sent or received*).
+* **Every message carries its environment from the moment it is created**
+  (``provider_mode``, shown as *Test Mode* in the sandbox).
+* **Test connection** saves the settings, asks iPoštár and says: the
+  environment set in Odoo, the account's environment, both Peppol IDs and
+  *Match* or *MISMATCH* with the reason.
+* **Upgrade from 18.0.1.2.0:** the old single ``ipostar.api_key`` moves to the
+  sandbox slot and the environment is set to sandbox. If that key belongs to
+  the live account, the check refuses it and nothing is sent or received: enter
+  it as the production key, switch the environment to *Production* and press
+  Test connection.
+
 Configuration
 =============
 
-#. *Settings ▸ EDI ▸ iPoštár*: API key (``ipk_…``), optionally the API URL
-   and the first-poll look-back, and when to attach the PDF preview. **Test connection** calls ``GET /account``.
+#. *Settings ▸ EDI ▸ iPoštár*: environment, the key of each environment
+   (``ipk_…``), optionally the API URL and the first-poll look-back, and when
+   to attach the PDF preview. **Test connection** checks the account against
+   the environment and the company's Peppol ID.
 #. **Peppol Transport**: with ePošťák installed as well, pick *iPoštár* here.
    Left empty and with no other transport, iPoštár is used.
 #. Company: enable e-invoice sending (``peppol_send_enabled``). Both the
@@ -139,9 +185,19 @@ sa preskočia).
 isté, či doklad odišiel. Najprv ho over v zóne iPoštáru, až potom odošli
 znova. Faktúra ostáva zamknutá.
 
-**Nastavenie:** *Nastavenia ▸ EDI ▸ iPoštár* – API kľúč (``ipk_…``),
-**Test connection** (overí účet a režim sandbox/produkcia), *Peppol Transport*
-= iPoštár. Firma: zapnuté posielanie e-faktúr, Peppol adresa ``0245:<DIČ>``
+**Prostredia:** *Nastavenia ▸ EDI ▸ iPoštár* – prostredie *Sandbox*
+(predvolené) alebo *Ostrá prevádzka*, každé s vlastným kľúčom. Pred každým
+odoslaním, stiahnutím a dopytom na stav sa overí ``GET /account``: príznak
+sandbox musí sedieť s prostredím a ``peppol_id`` účtu s Peppol ID firmy. Ostrý
+kľúč je po uložení viazaný na túto databázu (``database.uuid`` +
+``web.base.url``); kópia databázy alebo neutralizovaná databáza ho nepoužije,
+kým správca väzbu vedome nepotvrdí. Pri nezhode nič neodíde ani sa nestiahne,
+správy ostanú vo fronte a správca dostane aktivitu. Po upgrade z 18.0.1.2.0
+je starý kľúč v sandbox slote; ak patrí ostrému účtu, kontrola ho odmietne.
+
+**Nastavenie:** *Nastavenia ▸ EDI ▸ iPoštár* – prostredie a kľúče (``ipk_…``),
+**Test connection** (povie prostredie, Peppol ID a zhodu/nezhodu), *Peppol
+Transport* = iPoštár. Firma: zapnuté posielanie e-faktúr, Peppol adresa ``0245:<DIČ>``
 registrovaná v účte iPoštáru, bankový účet označený ako dôveryhodný.
 
 **Obmedzenia:** sandbox simuluje doručenie (testovací príjemca

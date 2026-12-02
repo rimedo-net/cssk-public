@@ -20,6 +20,19 @@ _logger = logging.getLogger(__name__)
 class EdiMessage(models.Model):
     _inherit = "edi.message"
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        # The environment is stamped when the message is made, not learnt
+        # from the answer after it has left: a production document is badged
+        # as such from the first moment, and a sandbox one as a test.
+        environment = None
+        for vals in vals_list:
+            if vals.get("provider") == PROVIDER and not vals.get("provider_mode"):
+                if environment is None:
+                    environment = self.env["ipostar.connector"]._get_environment()
+                vals["provider_mode"] = environment
+        return super().create(vals_list)
+
     @api.model
     def _selection_provider(self):
         return super()._selection_provider() + [(PROVIDER, "iPoštár")]

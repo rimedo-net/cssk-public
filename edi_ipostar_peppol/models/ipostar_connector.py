@@ -15,8 +15,18 @@ REST API (https://ipostar.app/vyvojari), authenticated by ``X-API-Key: ipk_…``
   document, attached to the vendor bill (``ipostar.inbound.pdf_preview``).
 
 There is no separate sandbox URL: a new iPoštár account *is* in sandbox until
-switched over, and every send answer says so (``sandbox``). That flag is
-stamped on the message so test traffic is badged as such.
+switched over, and ``GET /account`` and every send answer say so
+(``sandbox``). The key alone therefore decides whether a document is real, and
+a sandbox key whose account was switched over silently becomes a production
+key. So the environment is an explicit setting (``ipostar.environment``,
+sandbox unless set), with a key of its own for each environment, and before
+anything is sent, polled or queried ``GET /account`` must agree with it: the
+``sandbox`` flag with the environment, the account's ``peppol_id`` with the
+company's Peppol address. A production key is moreover bound to the database
+it was entered in (``database.uuid`` and ``web.base.url``); a copy of the
+database, or a neutralized one, refuses to work in production. Anything that
+does not match leaves the documents where they are and tells the
+administrator with an activity.
 
 Inbound has no acknowledge call. ``newForKey`` forgets a document as soon as
 its XML has been downloaded — before Odoo has stored it — so it is deliberately
@@ -33,13 +43,15 @@ it only moves forward once every new document of that poll is stored.
 """
 
 import datetime
+import hashlib
 import logging
+import time
 from urllib.parse import quote
 from xml.etree import ElementTree
 
 import requests
 
-from odoo import _, fields, models
+from odoo import SUPERUSER_ID, _, api, fields, models
 from odoo.exceptions import UserError
 
 from odoo.addons.edi_base.exceptions import RetryableJobError
@@ -60,6 +72,24 @@ DEFAULT_INBOX_LIMIT = 200
 OVERLAP = datetime.timedelta(days=1)
 # New documents downloaded per run; more → the cron is triggered again.
 MAX_FETCH_PER_RUN = 200
+
+# Environment and credentials: one key per environment, never the other's.
+PARAM_ENVIRONMENT = "ipostar.environment"
+PARAM_API_KEY = {
+    SANDBOX: "ipostar.sandbox.api_key",
+    PRODUCTION: "ipostar.production.api_key",
+}
+#: The single key of 18.0.1.2.0 and earlier; moved to the sandbox slot.
+PARAM_LEGACY_API_KEY = "ipostar.api_key"
+# What a production key was entered on: a copy of the database differs.
+PARAM_BOUND_UUID = "ipostar.production.database_uuid"
+PARAM_BOUND_URL = "ipostar.production.web_base_url"
+PARAM_BOUND_AT = "ipostar.production.bound_at"
+PARAM_BOUND_BY = "ipostar.production.bound_by"
+# GET /account answers are reused this long (seconds) per key.
+ACCOUNT_CACHE_SECONDS = 600
+# A Peppol participant id may come with its ICD scheme prefix.
+PARTICIPANT_PREFIX = "iso6523-actorid-upis::"
 
 PARAM_LAST_SUCCESS = "ipostar.inbound.last_success"
 PARAM_LAST_RESULT = "ipostar.inbound.last_result"
@@ -95,6 +125,29 @@ class IpostarApiError(Exception):
         return self.status is None or self.status in RETRYABLE_STATUS
 
 
+class IpostarEnvironmentError(RetryableJobError):
+    """The environment check refused: nothing was sent or fetched.
+
+    Retryable on purpose: the document stays queued and leaves once the
+    administrator has put the configuration right.
+    """
+
+
+#: {(database, environment, base url, key digest): (monotonic time, account)}
+_ACCOUNT_CACHE = {}
+
+
+def _normalize_participant(value):
+    value = str(value or "").strip()
+    if value.lower().startswith(PARTICIPANT_PREFIX):
+        value = value[len(PARTICIPANT_PREFIX):]
+    return value.lower()
+
+
+def _normalize_url(value):
+    return str(value or "").strip().rstrip("/").lower()
+
+
 class IpostarConnector(models.TransientModel):
     _name = "ipostar.connector"
     _inherit = ["edi.connector.mixin"]
@@ -104,11 +157,18 @@ class IpostarConnector(models.TransientModel):
     # Configuration
     # ------------------------------------------------------------------
 
+    def _get_environment(self):
+        """'sandbox' unless production is set explicitly."""
+        value = self.env["ir.config_parameter"].sudo().get_param(PARAM_ENVIRONMENT)
+        return PRODUCTION if value == PRODUCTION else SANDBOX
+
     def _get_config(self):
         ICP = self.env["ir.config_parameter"].sudo()
+        environment = self._get_environment()
         return {
+            "environment": environment,
             "base_url": (ICP.get_param("ipostar.base_url") or DEFAULT_BASE_URL).rstrip("/"),
-            "api_key": (ICP.get_param("ipostar.api_key") or "").strip(),
+            "api_key": (ICP.get_param(PARAM_API_KEY[environment]) or "").strip(),
             "lookback_days": int(
                 ICP.get_param("ipostar.inbound.lookback_days") or DEFAULT_LOOKBACK_DAYS
             ),
@@ -119,8 +179,10 @@ class IpostarConnector(models.TransientModel):
         if not cfg["api_key"]:
             raise UserError(
                 _(
-                    "The iPoštár API key is not set. Generate one in the iPoštár "
-                    "customer zone and enter it in Settings → EDI → iPoštár."
+                    "The iPoštár API key for the %(environment)s environment is "
+                    "not set. Generate one in the iPoštár customer zone and enter "
+                    "it in Settings → EDI → iPoštár.",
+                    environment=self._environment_label(cfg["environment"]),
                 )
             )
         if not cfg["base_url"].startswith("https://"):
@@ -208,6 +270,233 @@ class IpostarConnector(models.TransientModel):
         return self._request(cfg, "GET", "/account")
 
     # ------------------------------------------------------------------
+    # Environment check: GET /account, database binding
+    # ------------------------------------------------------------------
+
+    @api.model
+    def _environment_label(self, environment):
+        return _("production") if environment == PRODUCTION else _("sandbox")
+
+    def _company_participant(self, company=None):
+        """The company's Peppol address as ``scheme:endpoint``, or ''."""
+        company = company or self.env.company
+        partner = company.partner_id.commercial_partner_id
+        if not (partner.peppol_eas and partner.peppol_endpoint):
+            return ""
+        return "%s:%s" % (partner.peppol_eas.strip(), partner.peppol_endpoint.strip())
+
+    @staticmethod
+    def _account_cache_key(cfg, dbname):
+        digest = hashlib.sha256(cfg["api_key"].encode()).hexdigest()
+        return (dbname, cfg["environment"], cfg["base_url"], digest)
+
+    def _account(self, cfg, refresh=False):
+        """``GET /account``, reused for :data:`ACCOUNT_CACHE_SECONDS`."""
+        key = self._account_cache_key(cfg, self.env.cr.dbname)
+        cached = _ACCOUNT_CACHE.get(key)
+        if cached and not refresh and time.monotonic() - cached[0] < ACCOUNT_CACHE_SECONDS:
+            return cached[1]
+        account = self._request(cfg, "GET", "/account")
+        if not isinstance(account, dict):
+            account = {}
+        _ACCOUNT_CACHE[key] = (time.monotonic(), account)
+        return account
+
+    @api.model
+    def _clear_account_cache(self):
+        dbname = self.env.cr.dbname
+        for key in [k for k in _ACCOUNT_CACHE if k[0] == dbname]:
+            _ACCOUNT_CACHE.pop(key, None)
+
+    def _binding_problem(self):
+        """Why the production key may not be used in this database, or ''.
+
+        A production key is bound to the database it was entered in by
+        ``database.uuid`` and ``web.base.url``. A copy of the database keeps
+        the key but not the uuid (a restored dump under a new name gets a new
+        one on neutralization) or not the URL, and a neutralized database
+        says so outright.
+        """
+        ICP = self.env["ir.config_parameter"].sudo()
+        if str(ICP.get_param("database.is_neutralized") or "").lower() in ("1", "true"):
+            return _(
+                "This database is neutralized (a copy for testing); it never "
+                "works with the production iPoštár account."
+            )
+        bound_uuid = ICP.get_param(PARAM_BOUND_UUID)
+        if not bound_uuid:
+            return _(
+                "The production key is not bound to this database. Confirm "
+                "the binding in Settings → EDI → iPoštár if this is the "
+                "production database."
+            )
+        if bound_uuid != ICP.get_param("database.uuid"):
+            return _(
+                "The production key was entered in another database "
+                "(database.uuid differs): this looks like a copy of it. "
+                "Nothing is sent or received until an administrator confirms "
+                "the binding in Settings → EDI → iPoštár."
+            )
+        bound_url = ICP.get_param(PARAM_BOUND_URL)
+        current_url = ICP.get_param("web.base.url")
+        if _normalize_url(bound_url) != _normalize_url(current_url):
+            return _(
+                "The production key was bound to %(bound)s, but this database "
+                "now runs at %(current)s. Nothing is sent or received until an "
+                "administrator confirms the binding in Settings → EDI → iPoštár.",
+                bound=bound_url or "-",
+                current=current_url or "-",
+            )
+        return ""
+
+    @api.model
+    def _bind_production_key(self):
+        """Bind the production key to this database (uuid + URL)."""
+        ICP = self.env["ir.config_parameter"].sudo()
+        ICP.set_param(PARAM_BOUND_UUID, ICP.get_param("database.uuid") or "")
+        ICP.set_param(PARAM_BOUND_URL, ICP.get_param("web.base.url") or "")
+        ICP.set_param(PARAM_BOUND_AT, fields.Datetime.to_string(fields.Datetime.now()))
+        ICP.set_param(PARAM_BOUND_BY, self.env.user.login or str(self.env.uid))
+        self._clear_account_cache()
+
+    @api.model
+    def _unbind_production_key(self):
+        ICP = self.env["ir.config_parameter"].sudo()
+        for param in (PARAM_BOUND_UUID, PARAM_BOUND_URL, PARAM_BOUND_AT, PARAM_BOUND_BY):
+            ICP.set_param(param, False)
+        self._clear_account_cache()
+
+    def _account_problem(self, cfg, account):
+        """Why ``account`` (a ``GET /account`` answer) does not match the
+        configured environment and the company, or ''."""
+        environment = cfg["environment"]
+        sandbox = account.get("sandbox")
+        if not isinstance(sandbox, bool):
+            return _(
+                "iPoštár did not say whether the account is in sandbox "
+                "(GET /account has no 'sandbox' flag), so it is not known "
+                "whether documents would be real."
+            )
+        if sandbox != (environment == SANDBOX):
+            return _(
+                "The environment is set to %(environment)s, but the key belongs "
+                "to a %(account)s iPoštár account. Enter the key of the right "
+                "account, or switch the environment deliberately in "
+                "Settings → EDI → iPoštár.",
+                environment=self._environment_label(environment),
+                account=self._environment_label(SANDBOX if sandbox else PRODUCTION),
+            )
+        own = self._company_participant()
+        theirs = _normalize_participant(account.get("peppol_id"))
+        if environment == PRODUCTION:
+            if not own:
+                return _(
+                    "Company %s has no Peppol address (EAS + endpoint), so the "
+                    "production account cannot be checked against it.",
+                    self.env.company.display_name,
+                )
+            if theirs != own.lower():
+                return _(
+                    "The production iPoštár account is %(account)s, but company "
+                    "%(company)s is %(own)s on Peppol.",
+                    account=account.get("peppol_id") or _("without a Peppol ID"),
+                    company=self.env.company.display_name,
+                    own=own,
+                )
+        elif theirs and own and theirs != own.lower():
+            # A sandbox account may have no Peppol ID yet; if it has one, it
+            # must be the company's.
+            return _(
+                "The sandbox iPoštár account is %(account)s, but company "
+                "%(company)s is %(own)s on Peppol.",
+                account=account.get("peppol_id"),
+                company=self.env.company.display_name,
+                own=own,
+            )
+        return ""
+
+    def _check_environment(self, cfg, refresh=False):
+        """Everything that decides whether a call may go out, as
+        ``(account, problem)``; ``problem`` is '' when all matches.
+
+        Raises :class:`IpostarApiError` when iPoštár cannot be asked.
+        """
+        if cfg["environment"] == PRODUCTION:
+            problem = self._binding_problem()
+            if problem:
+                return {}, problem
+        account = self._account(cfg, refresh=refresh)
+        return account, self._account_problem(cfg, account)
+
+    def _ensure_environment(self, cfg):
+        """Raise :class:`IpostarEnvironmentError` unless sending, polling or
+        querying may go out; tells the administrator when it refuses."""
+        try:
+            _account, problem = self._check_environment(cfg)
+        except IpostarApiError as e:
+            # Not a mismatch: iPoštár cannot be asked right now. Nothing goes
+            # out, and the next run asks again.
+            raise IpostarEnvironmentError(
+                _("iPoštár environment check failed, nothing was sent or "
+                  "fetched: %s", e)
+            ) from e
+        if problem:
+            self._notify_environment_problem(problem)
+            raise IpostarEnvironmentError(
+                _("iPoštár environment check refused, nothing was sent or "
+                  "fetched: %s", problem)
+            )
+        return True
+
+    def _environment_admin(self):
+        """Who is told about a refused environment check."""
+        Users = self.env["res.users"].sudo()
+        company = self.env.company
+        for group in ("edi_base.group_edi_manager", "base.group_system"):
+            group = self.env.ref(group, raise_if_not_found=False)
+            if not group:
+                continue
+            users = group.sudo().users.filtered(
+                lambda u: u.active and not u.share and u.id != SUPERUSER_ID
+                and company in u.company_ids
+            ).sorted("id")
+            if users:
+                return users[0]
+        return self.env.ref("base.user_admin", raise_if_not_found=False) or Users
+
+    def _notify_environment_problem(self, problem):
+        """One open To-Do per company for the administrator, never a pile."""
+        partner = self.env.company.partner_id.sudo()
+        user = self._environment_admin()
+        summary = _("iPoštár: nothing is sent or received")
+        Activity = self.env["mail.activity"].sudo()
+        model = self.env["ir.model"]._get_id("res.partner")
+        existing = Activity.search([
+            ("res_model_id", "=", model),
+            ("res_id", "=", partner.id),
+            ("summary", "=", summary),
+        ], limit=1)
+        if existing:
+            if existing.note != problem:
+                existing.note = problem
+            return existing
+        try:
+            return partner.activity_schedule(
+                "mail.mail_activity_data_todo",
+                summary=summary,
+                note=problem,
+                user_id=user.id or self.env.uid,
+            )
+        except Exception:  # noqa: BLE001 - telling must not break the refusal
+            _logger.exception("iPoštár: could not schedule the environment activity")
+            return Activity
+
+    def _edi_preflight_send(self):
+        """edi_base asks once per send run, before it claims a message."""
+        cfg = self._validate_config()
+        return self._ensure_environment(cfg)
+
+    # ------------------------------------------------------------------
     # Send
     # ------------------------------------------------------------------
 
@@ -218,6 +507,7 @@ class IpostarConnector(models.TransientModel):
 
     def _send_one(self, msg):
         cfg = self._validate_config()
+        self._ensure_environment(cfg)
         xml_content = msg._get_xml_content()
         if not xml_content:
             raise UserError(
@@ -249,8 +539,9 @@ class IpostarConnector(models.TransientModel):
             "blocking_level": False,
             "error_message": False,
             "provider_interchange_id": str(data.get("id") or "") or False,
-            "provider_mode": SANDBOX if data.get("sandbox") else PRODUCTION,
         }
+        if isinstance(data.get("sandbox"), bool):
+            vals["provider_mode"] = SANDBOX if data["sandbox"] else PRODUCTION
         warnings = data.get("warnings") or []
         if warnings:
             vals["blocking_level"] = "warning"
@@ -261,7 +552,8 @@ class IpostarConnector(models.TransientModel):
         msg.write(vals)
         _logger.info(
             "iPoštár accepted %s as %s (status %s, %s)",
-            msg.name, data.get("id"), data.get("status"), vals["provider_mode"],
+            msg.name, data.get("id"), data.get("status"),
+            vals.get("provider_mode", msg.provider_mode),
         )
         # A status the intake already answered terminally is applied at once.
         self._apply_status(msg, data)
@@ -286,7 +578,8 @@ class IpostarConnector(models.TransientModel):
             return
         try:
             cfg = self._validate_config()
-        except UserError as e:
+            self._ensure_environment(cfg)
+        except (UserError, IpostarEnvironmentError) as e:
             _logger.warning("iPoštár status query skipped: %s", e)
             return
         for msg in message_records:
@@ -402,6 +695,12 @@ class IpostarConnector(models.TransientModel):
             cfg = self._validate_config()
         except UserError as e:
             _logger.error("iPoštár inbound poll skipped, not configured: %s", e)
+            self._set_inbound_result(_("not polled: %s", e))
+            return {"messages": [], "has_more": False}
+        try:
+            self._ensure_environment(cfg)
+        except IpostarEnvironmentError as e:
+            _logger.error("iPoštár inbound poll skipped: %s", e)
             self._set_inbound_result(_("not polled: %s", e))
             return {"messages": [], "has_more": False}
 
@@ -521,11 +820,12 @@ class IpostarConnector(models.TransientModel):
         returns the PDF bytes, or ``None`` when it cannot be had."""
         try:
             cfg = self._validate_config()
+            self._ensure_environment(cfg)
             response = self._request(
                 cfg, "GET", "/inbox/%s/pdf" % quote(str(doc_id), safe=""),
                 raw=True,
             )
-        except (UserError, IpostarApiError) as e:
+        except (UserError, IpostarApiError, IpostarEnvironmentError) as e:
             _logger.warning("iPoštár: no PDF preview for inbox %s: %s", doc_id, e)
             return None
         content = response.content or b""

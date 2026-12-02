@@ -5,6 +5,41 @@ Changelog
 All notable changes to **edi_ipostar_peppol** are documented here.
 Versioning follows the Odoo manifest (``18.0.x.y.z``); format follows Keep a Changelog.
 
+[18.0.1.3.0] — 2026-12-02
+-------------------------
+
+Added
+~~~~~
+
+- **An explicit environment, checked before every call** (finding I1).
+  New setting ``ipostar.environment`` (sandbox by default) with a key per
+  environment (``ipostar.sandbox.api_key``, ``ipostar.production.api_key``);
+  switching never uses the other key. Before every send, poll, status query
+  and PDF download ``GET /account`` (cached 10 minutes) must agree: its
+  ``sandbox`` flag with the environment and its ``peppol_id`` with the
+  company's Peppol address (required in production). Otherwise nothing is
+  sent or fetched, queued messages stay queued with the reason, and the
+  administrator gets one To-Do. The edi_base send cron asks once per run
+  (``_edi_preflight_send``) before it claims a message.
+- The environment is stamped on every iPoštár message when it is created
+  (``provider_mode``), no longer learnt from the answer after sending.
+- **A production key is bound to its database** (finding I3): saving it stores
+  ``database.uuid`` and ``web.base.url``. A database whose uuid or URL differs,
+  or that is neutralized, refuses production until an administrator confirms
+  the binding again.
+- **Test connection** evaluates the answer: environment in Odoo, environment
+  of the account, both Peppol IDs, match or mismatch with the reason. It no
+  longer raises, so the settings it saved are kept.
+
+Changed
+~~~~~~~
+
+- Migration: the old ``ipostar.api_key`` moves to the sandbox slot and the
+  environment is set to sandbox. A key that in fact belongs to the live
+  account is then refused by the check (fail safe): enter it as the
+  production key and switch the environment deliberately.
+- Slovak translation (``i18n/sk.po``).
+
 [18.0.1.2.0] — 2026-11-28
 -------------------------
 

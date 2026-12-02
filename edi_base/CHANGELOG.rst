@@ -18,6 +18,15 @@ Fixed
   because Odoo never updates that flag from the XML for a record that already
   exists.
 
+Added
+~~~~~
+
+- ``edi.connector.mixin._edi_preflight_send()``: the send cron asks each
+  connector once per run and company, outside any savepoint and before it
+  claims a message, whether it may send at all. A refusal leaves every
+  message ``queued`` with the reason in *Error Details*, and what the
+  connector recorded (an activity) is committed. Default: no check.
+
 [18.0.1.9.0] — 2026-11-24
 -------------------------
 

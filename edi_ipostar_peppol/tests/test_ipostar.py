@@ -48,13 +48,27 @@ class FakeResponse:
         return self._body
 
 
+def skip_environment_check(case):
+    """These tests are about one call each; the GET /account check that
+    precedes every call is tested in test_environment.py."""
+    patcher = patch.object(
+        type(case.env["ipostar.connector"]), "_ensure_environment", return_value=True
+    )
+    patcher.start()
+    case.addCleanup(patcher.stop)
+
+
 @tagged("post_install", "-at_install")
 class TestIpostar(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.env["ir.config_parameter"].sudo().set_param("ipostar.api_key", "ipk_test")
+        cls.env["ir.config_parameter"].sudo().set_param("ipostar.sandbox.api_key", "ipk_test")
         cls.connector = cls.env["ipostar.connector"]
+
+    def setUp(self):
+        super().setUp()
+        skip_environment_check(self)
 
     def _out_msg(self, number="INV-1"):
         msg = self.env["edi.message"].create({
@@ -193,7 +207,7 @@ class TestIpostar(TransactionCase):
         self.assertEqual(self.connector._parse_envelope('<!DOCTYPE x [<!ENTITY a "b">]><x/>'), {})
 
     def test_missing_key(self):
-        self.env["ir.config_parameter"].sudo().set_param("ipostar.api_key", "")
+        self.env["ir.config_parameter"].sudo().set_param("ipostar.sandbox.api_key", "")
         with self.assertRaisesRegex(UserError, "API key"):
             self.connector._validate_config()
         self.assertEqual(self.connector._poll_inbound()["messages"], [])
@@ -215,9 +229,13 @@ class TestIpostarInboxPaging(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.ICP = cls.env["ir.config_parameter"].sudo()
-        cls.ICP.set_param("ipostar.api_key", "ipk_test")
+        cls.ICP.set_param("ipostar.sandbox.api_key", "ipk_test")
         cls.ICP.set_param("ipostar.inbound.last_success", False)
         cls.connector = cls.env["ipostar.connector"]
+
+    def setUp(self):
+        super().setUp()
+        skip_environment_check(self)
 
     def _inbox(self, docs, fail_ids=()):
         """Fake API over ``docs`` = {id: date}; honours from/to/limit, with
@@ -377,11 +395,12 @@ class TestIpostarPdfPreview(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.ICP = cls.env["ir.config_parameter"].sudo()
-        cls.ICP.set_param("ipostar.api_key", "ipk_test")
+        cls.ICP.set_param("ipostar.sandbox.api_key", "ipk_test")
         cls.preview = _pdf_bytes()
 
     def setUp(self):
         super().setUp()
+        skip_environment_check(self)
         self.move = self.env["account.move"].create({"move_type": "in_invoice"})
         self.msg = self.env["edi.message"].create({
             "provider": "ipostar", "direction": "in", "name": "in-145",

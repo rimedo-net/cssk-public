@@ -1288,6 +1288,24 @@ class EdiMessage(models.Model):
             self._edi_commit()
 
     @api.model
+    def _edi_preflight(self, connector):
+        """Ask ``connector`` whether it may send now; the reason if not.
+
+        Whatever the connector records while refusing (an activity for the
+        administrator) is committed at once, so the next message's rollback
+        cannot take it away.
+        """
+        try:
+            connector._edi_preflight_send()
+        except Exception as exception:  # noqa: BLE001
+            _logger.warning(
+                "EDI send through %s refused: %s", connector._name, exception
+            )
+            self._edi_commit()
+            return str(exception) or connector._name
+        return False
+
+    @api.model
     def _cron_send_queued(self, limit=100):
         """Send what is ``queued`` for the providers that asked for a cron.
 
@@ -1314,13 +1332,25 @@ class EdiMessage(models.Model):
             ("direction", "=", "out"),
             ("provider", "in", providers),
         ], limit=limit, order="id")
+        refused = {}
         for message in messages:
-            if not message._claim_for_sending():
-                continue
-            self._edi_commit()
             connector = self.env[message._get_connector_name()]
             if message.company_id:
                 connector = connector.with_company(message.company_id)
+            key = (connector._name, message.company_id.id)
+            if key not in refused:
+                refused[key] = self._edi_preflight(connector)
+            if refused[key]:
+                # Nothing leaves: the message stays queued, saying why.
+                if message.error_message != refused[key]:
+                    message.write({
+                        "error_message": refused[key],
+                        "blocking_level": "warning",
+                    })
+                continue
+            if not message._claim_for_sending():
+                continue
+            self._edi_commit()
             try:
                 # Each message in its own savepoint: one unsendable document
                 # must not hold up the rest of the run, and the failure belongs
