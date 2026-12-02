@@ -20,9 +20,9 @@ transport dispatch is delegated to a provider hook there.
 import logging
 from xml.etree import ElementTree
 
-from markupsafe import Markup
+from markupsafe import Markup, escape
 
-from odoo import _, api, fields, models
+from odoo import SUPERUSER_ID, _, api, fields, models
 from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
@@ -69,6 +69,69 @@ class EdiMessage(models.Model):
         help="The customer invoice/refund this Peppol message was generated "
         "from (outbound), or the vendor bill created from it (inbound).",
     )
+
+    # ------------------------------------------------------------------
+    # A failed send is said on the document, to its author (finding I18)
+    # ------------------------------------------------------------------
+
+    def write(self, vals):
+        newly_failed = self.browse()
+        if vals.get("state") == "error":
+            newly_failed = self.filtered(
+                lambda m: m.direction == "out" and m.state != "error"
+                and m.peppol_move_id
+            )
+        result = super().write(vals)
+        for message in newly_failed:
+            message._peppol_notify_failure()
+        return result
+
+    @api.model
+    def _peppol_document_owner(self, move):
+        """Who is told about a problem with ``move``: its salesperson, else
+        whoever created it, else the administrator; never a bot or portal
+        user."""
+        for user in (move.invoice_user_id, move.create_uid):
+            if user and user.active and not user.share and user.id != SUPERUSER_ID:
+                return user
+        return self.env.ref("base.user_admin", raise_if_not_found=False) or self.env.user
+
+    @api.model
+    def _peppol_flag_document(self, move, body, reason):
+        """Post ``body`` on ``move`` and give its author one open To-Do.
+
+        Never raises: whoever calls it is recording an outcome (often the send
+        cron), and a failure to tell must not undo that.
+        """
+        summary = _("Peppol: e-invoice not delivered")
+        try:
+            with self.env.cr.savepoint():
+                move = move.sudo()
+                move.message_post(body=body)
+                user = self._peppol_document_owner(move)
+                open_todo = move.activity_ids.filtered(lambda a: a.summary == summary)
+                if open_todo:
+                    open_todo[:1].note = reason
+                else:
+                    move.activity_schedule(
+                        "mail.mail_activity_data_todo",
+                        summary=summary, note=reason, user_id=user.id,
+                    )
+        except Exception:  # noqa: BLE001
+            _logger.exception("Could not flag the Peppol problem on %s", move)
+
+    def _peppol_notify_failure(self):
+        """The message went to ``error``: say so on its document."""
+        self.ensure_one()
+        move = self.peppol_move_id
+        link = Markup(
+            '<a href="#" data-oe-model="edi.message" data-oe-id="%d">%s</a>'
+        ) % (self.id, escape(self.name or str(self.id)))
+        reason = self.error_message or _("no details")
+        body = Markup(_(
+            "Peppol: %(link)s was <strong>not delivered</strong>: %(reason)s"
+        )) % {"link": link, "reason": reason}
+        self._peppol_flag_document(move, body, reason)
 
     # ------------------------------------------------------------------
     # Document-family registration
@@ -435,21 +498,27 @@ class EdiMessage(models.Model):
         label = dict(
             move._fields["peppol_ir_status"].selection
         ).get(code, code)
-        move.message_post(
-            body=Markup(
-                _(
-                    "Peppol Invoice Response received: "
-                    "<strong>%(label)s</strong> (%(code)s) %(reason)s "
-                    "— from %(sender)s."
-                )
+        body = Markup(
+            _(
+                "Peppol Invoice Response received: "
+                "<strong>%(label)s</strong> (%(code)s) %(reason)s "
+                "— from %(sender)s."
             )
-            % {
-                "label": label or "",
-                "code": code,
-                "reason": reason_txt or "",
-                "sender": sender,
-            },
-        )
+        ) % {
+            "label": label or "",
+            "code": code,
+            "reason": reason_txt or "",
+            "sender": sender,
+        }
+        if code == "RE":
+            # The customer rejected the invoice: its author has to act.
+            self._peppol_flag_document(
+                move, body,
+                _("The customer rejected %(name)s: %(reason)s",
+                  name=move.display_name, reason=reason_txt or "-"),
+            )
+        else:
+            move.message_post(body=body)
 
     def _peppol_process_mlr(self):
         """Handle an inbound Peppol MLR (ApplicationResponse): match it to the
@@ -491,15 +560,21 @@ class EdiMessage(models.Model):
         move.peppol_response = (
             "%s — %s" % (code, desc) if desc else code
         ) or False
-        move.message_post(
-            body=Markup(
-                _(
-                    "Peppol delivery response received: "
-                    "<strong>%(code)s</strong> %(desc)s (from %(sender)s)."
-                )
+        body = Markup(
+            _(
+                "Peppol delivery response received: "
+                "<strong>%(code)s</strong> %(desc)s (from %(sender)s)."
             )
-            % {"code": code, "desc": desc, "sender": sender},
-        )
+        ) % {"code": code, "desc": desc, "sender": sender}
+        if code == "RE":
+            # Rejected by the receiver's access point: not delivered.
+            self._peppol_flag_document(
+                move, body,
+                _("The receiver's access point rejected %(name)s: %(reason)s",
+                  name=move.display_name, reason=desc or "-"),
+            )
+        else:
+            move.message_post(body=body)
 
     def _peppol_purchase_journal(self, company):
         """Return the purchase journal to book inbound Peppol bills into.

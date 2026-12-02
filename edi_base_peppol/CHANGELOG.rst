@@ -25,6 +25,15 @@ Fixed
   (``_inbound_keep_duplicate``). edi_base dropped the
   ``UNIQUE(message_id, direction)`` constraint that made such a second
   invoice impossible to store at all.
+- **A failed or rejected e-invoice is said on the invoice** (finding I18).
+  When the send cron failed, only the message's badge changed. Now an
+  outbound message turning ``error`` (send failure, unknown outcome, iPoštár
+  ``FAILED``, receiver's MLS rejection) posts the reason in the invoice's
+  chatter and gives the invoice's salesperson (else its creator, else the
+  administrator) one open To-Do *Peppol: e-invoice not delivered*; a later
+  failure updates that To-Do instead of adding another. An inbound Invoice
+  Response or MLR with code ``RE`` (rejected) does the same.
+- Slovak translation of the new texts.
 
 [18.0.1.7.0] — 2026-11-28
 -------------------------

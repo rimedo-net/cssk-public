@@ -1034,3 +1034,33 @@ msgstr "Peppol: chyba"
 #: model:ir.model.fields,help:edi_base_peppol.field_account_move__peppol_state
 msgid "State of the latest Peppol message of this document: the one sent for a customer invoice or credit note, the one received for a vendor bill. Stored so the invoice lists can show, filter and group by it."
 msgstr "Stav poslednej Peppol správy dokladu: odoslanej pri vydanej faktúre alebo dobropise, prijatej pri dodávateľskej faktúre. Uložený, aby sa podľa neho dalo v zoznamoch faktúr filtrovať a zoskupovať."
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/edi_message.py:0
+msgid "Peppol: %(link)s was <strong>not delivered</strong>: %(reason)s"
+msgstr "Peppol: %(link)s <strong>nebol doručený</strong>: %(reason)s"
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/edi_message.py:0
+msgid "Peppol: e-invoice not delivered"
+msgstr "Peppol: e-faktúra nedoručená"
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/edi_message.py:0
+msgid "The customer rejected %(name)s: %(reason)s"
+msgstr "Odberateľ odmietol %(name)s: %(reason)s"
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/edi_message.py:0
+msgid "The receiver's access point rejected %(name)s: %(reason)s"
+msgstr "Prístupový bod príjemcu odmietol %(name)s: %(reason)s"
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/edi_message.py:0
+msgid "no details"
+msgstr "bez podrobností"

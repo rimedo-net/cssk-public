@@ -33,6 +33,18 @@ Configuration
 #. Optionally, in *Settings ▸ EDI ▸ Peppol BIS3*, enable **Auto-send Peppol on
    Invoice Post** and/or pick the **Peppol Purchase Journal** for inbound bills.
 
+Failed and rejected e-invoices
+==============================
+
+When an outbound Peppol message becomes ``error`` — the send failed, its
+outcome is unknown, the access point reports it failed, or the receiver
+rejected it — the reason is posted on the invoice and the invoice's
+salesperson (else its creator, else the administrator) gets one To-Do
+*Peppol: e-invoice not delivered*, also when the send cron was the one that
+failed. A received Invoice Response or MLR rejecting the invoice (``RE``)
+does the same. Slovensky: chyba odoslania a odmietnutie sa zapíšu do
+chatteru faktúry a autor faktúry dostane aktivitu.
+
 Receiving: duplicates
 =====================
 
