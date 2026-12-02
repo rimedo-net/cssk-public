@@ -22,8 +22,14 @@ Receive            ``GET /inbox?from=…`` + ``GET /inbox/{id}/xml``     cron *i
 =================  ==================================================  ============================================================
 
 * **Errors.** 422 ``VALIDATION_FAILED`` puts the message in ``error`` with the
-  failed Schematron rules, fatal ones first. 402 (out of credit), 429 and 5xx
-  leave it ``queued``; the next cron run retries.
+  failed Schematron rules, fatal ones first. Only what iPoštár certainly did
+  not take is retried by the next cron run: no connection could be opened,
+  402 (out of credit), 429, 503. A read timeout, a connection dropped after
+  sending and 500/502/504 mean the outcome is unknown (iPoštár may have
+  stored the invoice and has no idempotency key): the message becomes an
+  error *Outcome unknown … check the iPoštár portal*, keeps
+  ``send_started_at`` and the invoice stays locked. It is never sent again
+  by itself.
 * **Size.** Documents over 5 MB are refused before they are sent.
 * **Sandbox.** iPoštár has no separate test URL. A new account stays in
   sandbox until it is switched over in the customer zone; the API reports it.
@@ -187,6 +193,12 @@ takže ani dlhší výpadok nič nestratí. *INCOMPLETE* znamená, že niektorý
 doklad sa nestiahol – rovnaké obdobie sa načíta znova. Dátum sa dá ručne
 posunúť dozadu, ak treba znova načítať staršie obdobie (už stiahnuté doklady
 sa preskočia).
+
+**Neistý výsledok:** pri timeoute alebo odpovedi 500/502/504 na odoslanie sa
+správa už automaticky neposiela znova (mohla by vzniknúť duplicitná faktúra).
+Ostane v chybe *Výsledok neznámy … over v portáli iPoštáru* a faktúra ostane
+zamknutá. Znova sa skúša iba to, čo určite neodišlo (bez spojenia, 402, 429,
+503).
 
 **Prerušené odoslanie:** chyba *Sending was interrupted* znamená, že nie je
 isté, či doklad odišiel. Najprv ho over v zóne iPoštáru, až potom odošli

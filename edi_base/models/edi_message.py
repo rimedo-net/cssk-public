@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 from odoo import _, api, fields, models
 from odoo.modules import module as odoo_module
 
-from ..exceptions import RetryableJobError
+from ..exceptions import RetryableJobError, SendOutcomeUnknownError
 from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
@@ -1250,6 +1250,16 @@ class EdiMessage(models.Model):
         self.write({"state": "sending", "send_started_at": fields.Datetime.now()})
         return True
 
+    def _set_outcome_unknown(self, error_message):
+        """Error, keeping ``send_started_at``: whether the document left is
+        not known, so it is never re-sent by itself and the business document
+        stays locked until someone has checked with the provider."""
+        self.write({
+            "state": "error",
+            "blocking_level": "error",
+            "error_message": error_message,
+        })
+
     @api.model
     def _fail_stale_sending(self, providers):
         """A send that never reported back: its outcome is unknown.
@@ -1273,17 +1283,13 @@ class EdiMessage(models.Model):
                 "EDI send of %s was interrupted at %s; outcome unknown",
                 message.name, message.send_started_at,
             )
-            message.write({
-                "state": "error",
-                "blocking_level": "error",
-                "error_message": _(
-                    "Sending was interrupted (started %(started)s UTC) and it is "
-                    "not known whether the document reached the access point. "
-                    "Check the provider's portal: if the document is there, do "
-                    "NOT send it again; if it is not, use Send.",
-                    started=message.send_started_at,
-                ),
-            })
+            message._set_outcome_unknown(_(
+                "Sending was interrupted (started %(started)s UTC) and it is "
+                "not known whether the document reached the access point. "
+                "Check the provider's portal: if the document is there, do "
+                "NOT send it again; if it is not, use Send.",
+                started=message.send_started_at,
+            ))
         if stale:
             self._edi_commit()
 
@@ -1358,6 +1364,11 @@ class EdiMessage(models.Model):
                 with self.env.cr.savepoint():
                     connector._send_message(message)
                 message.write({"send_started_at": False})
+            except SendOutcomeUnknownError as exception:
+                # Out, but no definite answer: never retried by itself.
+                _logger.warning("EDI cron send outcome unknown for %s: %s",
+                                message.name, exception)
+                message._set_outcome_unknown(str(exception))
             except RetryableJobError as exception:
                 # The same signal a job runner acts on, honoured the same way:
                 # leave it queued and let the next tick try again. Losing this

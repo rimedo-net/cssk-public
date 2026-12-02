@@ -26,6 +26,11 @@ Added
   claims a message, whether it may send at all. A refusal leaves every
   message ``queued`` with the reason in *Error Details*, and what the
   connector recorded (an activity) is committed. Default: no check.
+- ``SendOutcomeUnknownError`` (``edi_base.exceptions``): a connector raises it
+  when a request went out without a definite answer. The send cron makes the
+  message an error that keeps ``send_started_at``, the same way as a send cut
+  off mid-way (``_fail_stale_sending``, now via ``_set_outcome_unknown``), and
+  never retries it by itself.
 - ``data/neutralize.sql``: ``odoo-bin neutralize`` switches the send cron off
   and puts outbound messages that were ``ready``, ``queued`` or ``sending``
   back to ``draft``, so a copy of production sends nothing it inherited.

@@ -36,6 +36,19 @@ Added
   environment to sandbox, switches off both iPoštár crons and every company's
   *Auto-send Peppol on Invoice Post*.
 
+Fixed
+~~~~~
+
+- **No automatic resend after an uncertain send** (finding I8). A read
+  timeout, a connection dropped after sending and HTTP 500/502/504 on
+  ``POST /invoices`` used to leave the message queued, and the next cron run
+  posted it again: if iPoštár had stored the first, the customer got the
+  invoice twice. These now raise ``SendOutcomeUnknownError``: the message
+  becomes an error saying the outcome is unknown and to check the iPoštár
+  portal, keeps ``send_started_at`` and the invoice stays locked. Only a
+  connection that could not be opened, 402, 429 and 503 are retried (408 is
+  no longer).
+
 Changed
 ~~~~~~~
 

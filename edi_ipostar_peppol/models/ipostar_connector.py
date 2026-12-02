@@ -50,11 +50,12 @@ from urllib.parse import quote
 from xml.etree import ElementTree
 
 import requests
+from urllib3.exceptions import ConnectTimeoutError  # NewConnectionError too
 
 from odoo import SUPERUSER_ID, _, api, fields, models
 from odoo.exceptions import UserError
 
-from odoo.addons.edi_base.exceptions import RetryableJobError
+from odoo.addons.edi_base.exceptions import RetryableJobError, SendOutcomeUnknownError
 
 _logger = logging.getLogger(__name__)
 
@@ -109,20 +110,48 @@ STATUS_PENDING = {"QUEUED", "SENDING", "ISSUED"}
 STATUS_DONE = {"SENT"}
 STATUS_ERROR = {"FAILED"}
 
-# 402 (no credit) is fixed by a top-up, 429/503 by waiting: keep the message
-# queued instead of turning it into an error someone has to re-send by hand.
-RETRYABLE_STATUS = {402, 408, 429, 500, 502, 503, 504}
+# Retried automatically only when iPoštár certainly did not take the request:
+# 402 (no credit, fixed by a top-up), 429 and 503 (refused, fixed by waiting)
+# keep the message queued. A 500/502/504 or a read timeout may come after
+# iPoštár stored the invoice, and sending it again would deliver it twice
+# (there is no idempotency key): the outcome is unknown.
+RETRYABLE_STATUS = {402, 429, 503}
 
 
 class IpostarApiError(Exception):
-    def __init__(self, message, status=None, retry_after=None):
+    def __init__(self, message, status=None, retry_after=None, not_sent=False):
         super().__init__(message)
         self.status = status
         self.retry_after = retry_after
+        # True only when the request certainly never reached iPoštár.
+        self.not_sent = not_sent
 
     @property
     def retryable(self):
-        return self.status is None or self.status in RETRYABLE_STATUS
+        if self.status is None:
+            return self.not_sent
+        return self.status in RETRYABLE_STATUS
+
+    @property
+    def outcome_unknown(self):
+        """The request may have been taken: no answer, or a server error
+        other than 503."""
+        if self.status is None:
+            return not self.not_sent
+        return self.status >= 500 and self.status not in RETRYABLE_STATUS
+
+
+def _request_not_sent(exc):
+    """Whether a ``requests`` failure happened before anything was sent:
+    the connection could not be opened (refused, DNS, connect timeout). A
+    read timeout or a connection dropped later may follow a stored request."""
+    if isinstance(exc, requests.exceptions.ConnectTimeout):
+        return True
+    if isinstance(exc, requests.exceptions.ConnectionError):
+        reason = exc.args[0] if exc.args else None
+        reason = getattr(reason, "reason", reason)
+        return isinstance(reason, ConnectTimeoutError)
+    return False
 
 
 class IpostarEnvironmentError(RetryableJobError):
@@ -229,7 +258,12 @@ class IpostarConnector(models.TransientModel):
                 timeout=TIMEOUT,
             )
         except requests.RequestException as e:
-            raise IpostarApiError(_("iPoštár is not reachable: %s", e)) from e
+            not_sent = _request_not_sent(e)
+            raise IpostarApiError(
+                _("iPoštár is not reachable: %s", e) if not_sent
+                else _("iPoštár did not answer: %s", e),
+                not_sent=not_sent,
+            ) from e
         if response.status_code not in expected:
             retry_after = response.headers.get("Retry-After")
             raise IpostarApiError(
@@ -528,8 +562,18 @@ class IpostarConnector(models.TransientModel):
             )
         except IpostarApiError as e:
             if e.retryable:
-                # Leaves the message queued; edi_base's cron tries again.
+                # Certainly not taken (no connection, 402/429/503): leaves the
+                # message queued; edi_base's cron tries again.
                 raise RetryableJobError(str(e)) from e
+            if e.outcome_unknown:
+                # Read timeout, 500/502/504: iPoštár may have stored it. Never
+                # sent again by itself; the invoice stays locked.
+                raise SendOutcomeUnknownError(_(
+                    "Outcome unknown: %(error)s\n\nThe invoice may have reached "
+                    "iPoštár. Check the iPoštár portal: if it is there, do NOT "
+                    "send it again; if it is not, use Send.",
+                    error=e,
+                )) from e
             # Permanent (400/401/403/422): edi_base marks the message error
             # with this text, which names the failing Schematron rules.
             raise UserError(str(e)) from e

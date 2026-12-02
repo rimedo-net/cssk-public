@@ -92,6 +92,10 @@ Sending safely
   messages that were ``ready``, ``queued`` or ``sending`` go back to
   ``draft``. Provider modules add their own (e.g. ``edi_ipostar_peppol``
   deletes its keys).
+* **Outcome unknown.** A connector raises ``SendOutcomeUnknownError`` when a
+  request went out without a definite answer (timeout, server error). The
+  message becomes an error that keeps ``send_started_at`` and is never
+  re-sent by itself; check the provider's portal before sending again.
 * **Connector preflight.** Before it claims any message the send cron asks
   each connector once per run and company (``_edi_preflight_send``) whether
   it may send at all; a refusal leaves everything ``queued`` with the reason.

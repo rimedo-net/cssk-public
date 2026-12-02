@@ -13,7 +13,7 @@ from unittest.mock import patch
 from odoo import fields
 from odoo.tests.common import TransactionCase
 
-from odoo.addons.edi_base.exceptions import RetryableJobError
+from odoo.addons.edi_base.exceptions import RetryableJobError, SendOutcomeUnknownError
 
 
 class DispatchCase(TransactionCase):
@@ -195,6 +195,49 @@ class TestCronSendDurability(DispatchCase):
         self.assertEqual(message.send_started_at, started,
                          "kept, so the document stays locked")
         self.assertIn("do NOT send it again", message.error_message)
+
+    def test_an_unknown_outcome_keeps_the_claim(self):
+        """Out, no definite answer: an error that keeps ``send_started_at``,
+        never sent again by the next run."""
+        message = self._message("t_cron")
+        sent = []
+
+        def fake_send(self_, record):
+            sent.append(record.id)
+            raise SendOutcomeUnknownError("read timeout")
+
+        with patch(self.PATCH, fake_send, create=True):
+            self.Message._cron_send_queued()
+            self.Message._cron_send_queued()
+
+        message.invalidate_recordset()
+        self.assertEqual(sent, [message.id])
+        self.assertEqual(message.state, "error")
+        self.assertEqual(message.blocking_level, "error")
+        self.assertTrue(message.send_started_at)
+        self.assertIn("read timeout", message.error_message)
+
+    def test_a_refused_preflight_sends_nothing(self):
+        message = self._message("t_cron")
+        sent = []
+
+        def fake_send(self_, record):
+            sent.append(record.id)
+            return True
+
+        def refuse(self_):
+            raise RuntimeError("wrong environment")
+
+        with patch(self.PATCH, fake_send, create=True), \
+                patch("odoo.addons.edi_base.models.edi_connector_mixin"
+                      ".EdiConnectorMixin._edi_preflight_send", refuse):
+            self.Message._cron_send_queued()
+
+        message.invalidate_recordset()
+        self.assertEqual(sent, [])
+        self.assertEqual(message.state, "queued")
+        self.assertFalse(message.send_started_at)
+        self.assertIn("wrong environment", message.error_message)
 
     def test_send_clears_the_unknown_outcome(self):
         """Someone checked the portal and sends again on purpose."""
