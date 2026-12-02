@@ -5,6 +5,19 @@ Changelog
 All notable changes to **edi_base** are documented here.
 Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Changelog.
 
+[18.0.1.10.0] — 2026-12-02
+--------------------------
+
+Fixed
+~~~~~
+
+- **An upgrade no longer switches the send cron back on.** ``EDI: send queued
+  messages`` was loaded outside ``noupdate``, so every ``-u edi_base`` wrote
+  ``active = True`` over a cron switched off to stop sending. It is now
+  ``noupdate``; the pre-migration marks the existing record ``noupdate`` too,
+  because Odoo never updates that flag from the XML for a record that already
+  exists.
+
 [18.0.1.9.0] — 2026-11-24
 -------------------------
 

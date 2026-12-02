@@ -81,6 +81,13 @@ Configuration
    article codes are resolved to Odoo products
    (default: ``barcode`` → supplier code → internal reference).
 
+Sending safely
+==============
+
+* **Stopping sending.** Switch off *Settings → Technical → Scheduled
+  Actions → EDI: send queued messages (no job runner)*. The cron is
+  ``noupdate``: upgrading ``edi_base`` leaves it off.
+
 Usage
 =====
 
