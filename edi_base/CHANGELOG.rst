@@ -40,6 +40,15 @@ Added
   chatter records who confirmed and when. ``_enqueue_send`` refuses such a
   message without the confirmation (context ``edi_resend_confirmed``), so the
   invoice's re-send path cannot skip it either.
+- **Inbound deduplication per document family** (finding I9).
+  ``UNIQUE(message_id, direction)`` is gone (the pre-migration drops it and its
+  ``ir.model.constraint`` row): a Peppol ``message_id`` is the sender's invoice
+  number, and the second supplier's invoice with the same number could not be
+  stored. The poll now asks ``_inbound_duplicate_domain`` (widened by
+  ``edi_base_peppol``), skips a package whose provider id
+  (``provider_interchange_id``) is already stored, and, where
+  ``_inbound_keep_duplicate`` says so, stores a duplicate as an error that
+  names the original instead of logging it away.
 - Slovak translation of the new texts (``i18n/sk.po``).
 - ``data/neutralize.sql``: ``odoo-bin neutralize`` switches the send cron off
   and puts outbound messages that were ``ready``, ``queued`` or ``sending``

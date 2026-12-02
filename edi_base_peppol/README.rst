@@ -33,6 +33,19 @@ Configuration
 #. Optionally, in *Settings ▸ EDI ▸ Peppol BIS3*, enable **Auto-send Peppol on
    Invoice Post** and/or pick the **Peppol Purchase Journal** for inbound bills.
 
+Receiving: duplicates
+=====================
+
+A received document counts as a duplicate only when a stored inbound message
+has the same kind (Invoice / CreditNote / response), the same sender and
+receiver endpoints and the same number (``cbc:ID``). Two suppliers' invoices
+with the same number are two documents. A real duplicate (the supplier sent the
+same invoice again) is stored as an ``error`` message whose *Error Details* name
+the message it duplicates; no second vendor bill is created. If the sender
+cannot be read from the UBL the document is stored and processed, never
+skipped. Slovensky: duplicita je iba rovnaký druh + odosielateľ + príjemca +
+číslo; skutočná duplicita sa uloží ako chyba s dôvodom, koncept sa nevytvorí.
+
 Checking a contact on the Peppol network
 ========================================
 

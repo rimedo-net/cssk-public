@@ -164,7 +164,8 @@ Models & fields
 ``edi.message`` (new, ``mail.thread`` + ``mail.activity.mixin``)
     Single audit-log model. Key fields: ``provider``, ``direction``,
     ``state``, ``message_type``, ``doc_type_code`` (more reliable than
-    ``message_type``), ``message_id`` (unique with direction),
+    ``message_type``), ``message_id`` (not unique: inbound duplicates are
+    found by ``_inbound_duplicate_domain``),
     ``sender_gln`` / ``receiver_gln`` (auto-resolve to
     ``partner_id``), ``message_xml`` (inline) or ``attachment_id``
     (large payloads), ``transmission_uuid``,

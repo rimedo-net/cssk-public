@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0-20260528\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 16:50+0000\n"
-"PO-Revision-Date: 2026-12-02 16:50+0000\n"
+"POT-Creation-Date: 2026-12-02 16:55+0000\n"
+"PO-Revision-Date: 2026-12-02 16:55+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: sk_SK\n"
@@ -89,11 +89,6 @@ msgstr ""
 #. module: edi_base
 #: model:ir.model.fields,field_description:edi_base.field_edi_message__activity_type_icon
 msgid "Activity Type Icon"
-msgstr ""
-
-#. module: edi_base
-#: model:ir.model.constraint,message:edi_base.constraint_edi_message_message_id_direction_unique
-msgid "An EDI message with this ID and direction already exists."
 msgstr ""
 
 #. module: edi_base
@@ -210,6 +205,20 @@ msgstr ""
 #: model:ir.model.fields.selection,name:edi_base.selection__edi_message__state__draft
 msgid "Draft"
 msgstr ""
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/models/edi_message.py:0
+msgid ""
+"Duplicate: the same document (%(kind)s %(number)s from %(sender)s to "
+"%(receiver)s) was already received as EDI message %(message)s (id %(id)s). "
+"This copy is kept for the record; nothing was created from it. Reprocess it "
+"only if it is in fact a different document."
+msgstr ""
+"Duplicita: ten istý doklad (%(kind)s %(number)s od %(sender)s pre "
+"%(receiver)s) už bol prijatý ako EDI správa %(message)s (id %(id)s). Táto "
+"kópia je uložená na záznam; nič sa z nej nevytvorilo. Znova ju spracuj, iba "
+"ak ide v skutočnosti o iný doklad."
 
 #. module: edi_base
 #. odoo-python

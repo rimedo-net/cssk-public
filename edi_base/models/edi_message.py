@@ -25,13 +25,12 @@ class EdiMessage(models.Model):
     _inherit = ["mail.thread", "mail.activity.mixin"]
     _description = "EDI Message"
     _order = "create_date desc"
-    _sql_constraints = [
-        (
-            "message_id_direction_unique",
-            "UNIQUE(message_id, direction)",
-            "An EDI message with this ID and direction already exists.",
-        )
-    ]
+    # No uniqueness constraint on (message_id, direction): a Peppol
+    # message_id is the sender's invoice number, so two suppliers' 2026001
+    # are two rows, and an outbound one is the invoice number of whichever
+    # company sent it. Inbound duplicates are found per document family by
+    # _inbound_duplicate_domain instead; the 18.0.1.10.0 migration drops the
+    # constraint from existing databases (as on 19.0).
 
     # ------------------------------------------------------------------
     # Provider registry — extended by each provider module
@@ -840,6 +839,57 @@ class EdiMessage(models.Model):
         envelope_data = connector._parse_envelope(xml_content)
         return envelope_data.get("message_id", "")
 
+    def _inbound_duplicate_domain(self, provider, connector, xml_content):
+        """Return the domain that finds an already-stored copy of an inbound
+        payload, or ``[]`` when it cannot be deduplicated.
+
+        A match is skipped AND acknowledged, which removes the package from
+        the provider's mailbox — so a key that is too narrow does not merely
+        miss a duplicate, it deletes a document. The default key is the
+        biztalk ``message_id``, unique per interchange; a document family
+        whose identifier is only unique per sender (a UBL ``cbc:ID`` is an
+        invoice number) must widen the domain with whatever makes it unique.
+        """
+        try:
+            key = self._dedup_key_for_inbound(connector, xml_content)
+        except Exception:
+            key = ""
+        if not key:
+            return []
+        return [
+            ("provider", "=", provider),
+            ("message_id", "=", key),
+            ("direction", "=", "in"),
+        ]
+
+    def _inbound_keep_duplicate(self, xml_content):
+        """Whether a payload found to duplicate a stored message is stored
+        anyway, as an error saying so, instead of only being logged.
+
+        Default ``False`` (the historical EDIFACT behaviour: a re-delivered
+        interchange is skipped). A family whose duplicates may be real
+        documents someone has to look at (Peppol) returns ``True``: a
+        document that vanishes into a log line is lost without anybody
+        noticing.
+        """
+        return False
+
+    def _inbound_duplicate_reason(self, duplicate):
+        """The error text of a stored duplicate of ``duplicate``."""
+        return _(
+            "Duplicate: the same document (%(kind)s %(number)s from %(sender)s "
+            "to %(receiver)s) was already received as EDI message %(message)s "
+            "(id %(id)s). This copy is kept for the record; nothing was "
+            "created from it. Reprocess it only if it is in fact a different "
+            "document.",
+            kind=duplicate.message_type or "-",
+            number=duplicate.message_id or "-",
+            sender=duplicate.sender_gln or "-",
+            receiver=duplicate.receiver_gln or "-",
+            message=duplicate.name or "-",
+            id=duplicate.id,
+        )
+
     def _inbound_stub_vals(self, provider, xml_content, pkg):
         """Return the create-vals for an inbound stub message.
 
@@ -998,26 +1048,34 @@ class EdiMessage(models.Model):
             # (phase 2) — a failure there leaves the stub in state=error
             # with the raw XML attached for manual re-processing.
 
+            # The very same delivery (the provider's own id) is stored
+            # already: nothing new in it.
+            if raw_id and self.search_count([
+                ("provider", "=", provider),
+                ("direction", "=", "in"),
+                ("provider_interchange_id", "=", str(raw_id)),
+            ], limit=1):
+                _logger.info(
+                    "Inbound %s %s is already stored, skipping", provider, raw_id
+                )
+                self._dispatch_ack(connector, raw_id)
+                continue
+
             # Pre-parse the envelope out-of-band for duplicate detection.
             # Delegated to a seam so non-EDIFACT families (e.g. Peppol UBL,
-            # which has no biztalk envelope) can supply their own dedup key.
-            try:
-                envelope_msg_id = self._dedup_key_for_inbound(connector, xml_content)
-            except Exception:
-                envelope_msg_id = ""
-
-            if envelope_msg_id and self.search(
-                [
-                    ("provider", "=", provider),
-                    ("message_id", "=", envelope_msg_id),
-                    ("direction", "=", "in"),
-                ],
-                limit=1,
-            ):
+            # which has no biztalk envelope) can supply their own key.
+            duplicate_domain = self._inbound_duplicate_domain(
+                provider, connector, xml_content
+            )
+            duplicate = (
+                self.search(duplicate_domain, order="id", limit=1)
+                if duplicate_domain else self.browse()
+            )
+            if duplicate and not self._inbound_keep_duplicate(xml_content):
                 _logger.info(
                     "Duplicate inbound %s %s, skipping",
                     self._name,
-                    envelope_msg_id,
+                    duplicate_domain,
                 )
                 if raw_id:
                     self._dispatch_ack(connector, raw_id)
@@ -1033,6 +1091,17 @@ class EdiMessage(models.Model):
                     stub_vals = self._inbound_stub_vals(
                         provider, xml_content, pkg
                     )
+                    if duplicate:
+                        # Kept, never processed: an error that says why.
+                        stub_vals.update({
+                            "state": "error",
+                            "blocking_level": "warning",
+                            "error_message": self._inbound_duplicate_reason(duplicate),
+                        })
+                        _logger.warning(
+                            "Inbound %s duplicates edi.message %s; stored as error",
+                            raw_id, duplicate.id,
+                        )
                     msg = self.create(stub_vals)
                     msg._store_xml(xml_content, filename=filename)
             except Exception:

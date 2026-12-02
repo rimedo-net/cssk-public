@@ -8,6 +8,24 @@ Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Cha
 [Unreleased]
 ------------
 
+[18.0.1.8.0] — 2026-12-02
+-------------------------
+
+Fixed
+~~~~~
+
+- **Received invoices are deduplicated by sender, not by number** (finding
+  I9). An inbound UBL counted as a duplicate when any stored message had the
+  same ``cbc:ID``: a second supplier's invoice with the same number was
+  skipped (and acknowledged), and lost. The key is now kind + sender endpoint
+  + receiver endpoint + number (``_inbound_duplicate_domain``, as on 19.0); a
+  document whose sender cannot be read is stored, not deduplicated. A real
+  duplicate is no longer dropped into the log: it is stored as an error
+  message saying which message it duplicates, and nothing is created from it
+  (``_inbound_keep_duplicate``). edi_base dropped the
+  ``UNIQUE(message_id, direction)`` constraint that made such a second
+  invoice impossible to store at all.
+
 [18.0.1.7.0] — 2026-11-28
 -------------------------
 
