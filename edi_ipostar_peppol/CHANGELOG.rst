@@ -31,6 +31,11 @@ Added
   of the account, both Peppol IDs, match or mismatch with the reason. It no
   longer raises, so the settings it saved are kept.
 
+- ``data/neutralize.sql`` (finding I4): ``odoo-bin neutralize`` deletes every
+  iPoštár key (``ipostar.%api_key%``) and the production binding, sets the
+  environment to sandbox, switches off both iPoštár crons and every company's
+  *Auto-send Peppol on Invoice Post*.
+
 Changed
 ~~~~~~~
 

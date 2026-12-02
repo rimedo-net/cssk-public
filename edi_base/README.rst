@@ -87,6 +87,14 @@ Sending safely
 * **Stopping sending.** Switch off *Settings → Technical → Scheduled
   Actions → EDI: send queued messages (no job runner)*. The cron is
   ``noupdate``: upgrading ``edi_base`` leaves it off.
+* **Copies of the database.** ``odoo-bin neutralize`` runs
+  ``data/neutralize.sql``: the send cron is switched off and outbound
+  messages that were ``ready``, ``queued`` or ``sending`` go back to
+  ``draft``. Provider modules add their own (e.g. ``edi_ipostar_peppol``
+  deletes its keys).
+* **Connector preflight.** Before it claims any message the send cron asks
+  each connector once per run and company (``_edi_preflight_send``) whether
+  it may send at all; a refusal leaves everything ``queued`` with the reason.
 
 Usage
 =====

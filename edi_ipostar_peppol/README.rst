@@ -97,6 +97,13 @@ database. Now:
   the live account, the check refuses it and nothing is sent or received: enter
   it as the production key, switch the environment to *Production* and press
   Test connection.
+* **Neutralized copies.** ``data/neutralize.sql`` (run by ``odoo-bin
+  neutralize``) deletes every ``ipostar.*api_key*`` parameter and the
+  production binding, sets the environment to sandbox, switches off both
+  iPoštár crons and *Auto-send Peppol on Invoice Post* of every company.
+  ``edi_base``'s ``neutralize.sql`` switches off its send cron and puts
+  outbound messages that were ready, queued or sending back to draft. A copy
+  that was not neutralized is still refused by the binding check.
 
 Configuration
 =============
@@ -194,6 +201,9 @@ kľúč je po uložení viazaný na túto databázu (``database.uuid`` +
 kým správca väzbu vedome nepotvrdí. Pri nezhode nič neodíde ani sa nestiahne,
 správy ostanú vo fronte a správca dostane aktivitu. Po upgrade z 18.0.1.2.0
 je starý kľúč v sandbox slote; ak patrí ostrému účtu, kontrola ho odmietne.
+``odoo-bin neutralize`` zmaže kľúče a väzbu, nastaví sandbox, vypne crony
+iPoštáru aj ``edi_base`` a automatické odosielanie a správy vo fronte vráti
+do konceptu.
 
 **Nastavenie:** *Nastavenia ▸ EDI ▸ iPoštár* – prostredie a kľúče (``ipk_…``),
 **Test connection** (povie prostredie, Peppol ID a zhodu/nezhodu), *Peppol

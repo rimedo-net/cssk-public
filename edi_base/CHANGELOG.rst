@@ -26,6 +26,9 @@ Added
   claims a message, whether it may send at all. A refusal leaves every
   message ``queued`` with the reason in *Error Details*, and what the
   connector recorded (an activity) is committed. Default: no check.
+- ``data/neutralize.sql``: ``odoo-bin neutralize`` switches the send cron off
+  and puts outbound messages that were ``ready``, ``queued`` or ``sending``
+  back to ``draft``, so a copy of production sends nothing it inherited.
 
 [18.0.1.9.0] — 2026-11-24
 -------------------------
