@@ -244,7 +244,7 @@ class TestCronSendDurability(DispatchCase):
         message = self._message("t_cron")
         message.write({"state": "error",
                        "send_started_at": fields.Datetime.now()})
-        message.action_send()
+        message.with_context(edi_resend_confirmed=True).action_send()
         self.assertEqual(message.state, "queued")
         self.assertFalse(message.send_started_at)
 

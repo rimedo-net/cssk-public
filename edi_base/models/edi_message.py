@@ -1179,6 +1179,19 @@ class EdiMessage(models.Model):
         starts clean.
         """
         self.ensure_one()
+        if self._needs_resend_confirmation():
+            if not self.env.context.get("edi_resend_confirmed"):
+                raise UserError(_(
+                    "%(name)s may already have reached the access point (sending "
+                    "started %(started)s, provider ID %(provider_id)s). Sending it "
+                    "again could deliver it twice. Check the provider's portal, "
+                    "then use Send on the EDI message and confirm that the "
+                    "document was not received.",
+                    name=self.display_name,
+                    started=self.send_started_at or "-",
+                    provider_id=self.provider_interchange_id or "-",
+                ))
+            self._post_resend_confirmation()
         if connector is None:
             connector = self.env[self._get_connector_name()]
         if self.company_id:
@@ -1195,6 +1208,29 @@ class EdiMessage(models.Model):
         )
         self._post_dispatch_trace()
         return self._dispatch_send(connector, max_retries)
+
+    def _needs_resend_confirmation(self):
+        """Whether this outbound message may already have left: a send was
+        started and its outcome is unknown, or the access point gave it an
+        id. Sending it again needs a human who checked the provider's
+        portal (finding I21)."""
+        self.ensure_one()
+        return self.direction == "out" and bool(
+            self.send_started_at or self.provider_interchange_id
+        )
+
+    def _post_resend_confirmation(self):
+        """Record on the message who confirmed a re-send, and when."""
+        self.ensure_one()
+        self.message_post(body=_(
+            "Sent again by %(user)s on %(date)s UTC, after confirming in the "
+            "provider's portal that the document had not been received "
+            "(sending started %(started)s, provider ID %(provider_id)s).",
+            user=self.env.user.display_name,
+            date=fields.Datetime.to_string(fields.Datetime.now()),
+            started=self.send_started_at or "-",
+            provider_id=self.provider_interchange_id or "-",
+        ))
 
     def _dispatch_send(self, connector, max_retries=5):
         """Hand a ``queued`` message to whatever will actually send it.
@@ -1481,10 +1517,20 @@ class EdiMessage(models.Model):
         re-queuing a still-pending job from the UI, and for retries of
         failed sends. Delegates the actual enqueue + state bookkeeping to
         ``_enqueue_send``.
+
+        A message that may already have left (``send_started_at`` or
+        ``provider_interchange_id``) is not sent: the confirmation wizard
+        opens instead, and only a confirmed re-send goes out.
         """
-        for rec in self.filtered(
+        sendable = self.filtered(
             lambda r: r.direction == "out" and r.state in self.SENDABLE_STATES
+        )
+        if not self.env.context.get("edi_resend_confirmed") and any(
+            rec._needs_resend_confirmation() for rec in sendable
         ):
+            # May already have left: nothing is sent before a human confirms.
+            return sendable.action_queue_send_selected()
+        for rec in sendable:
             rec._enqueue_send()
 
     def action_queue_send_selected(self):

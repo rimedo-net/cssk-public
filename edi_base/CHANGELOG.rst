@@ -31,6 +31,16 @@ Added
   message an error that keeps ``send_started_at``, the same way as a send cut
   off mid-way (``_fail_stale_sending``, now via ``_set_outcome_unknown``), and
   never retries it by itself.
+- **Send again only after a confirmation** (finding I21). *Send* on an EDI
+  message, alone or in bulk, used to re-queue a message in error even when
+  it had ``send_started_at`` (outcome unknown) or a
+  ``provider_interchange_id`` (the access point had taken it). Such a message
+  now opens the send wizard, which lists it and requires *I checked in the
+  provider's portal that these documents were not received*; the message's
+  chatter records who confirmed and when. ``_enqueue_send`` refuses such a
+  message without the confirmation (context ``edi_resend_confirmed``), so the
+  invoice's re-send path cannot skip it either.
+- Slovak translation of the new texts (``i18n/sk.po``).
 - ``data/neutralize.sql``: ``odoo-bin neutralize`` switches the send cron off
   and puts outbound messages that were ``ready``, ``queued`` or ``sending``
   back to ``draft``, so a copy of production sends nothing it inherited.

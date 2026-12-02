@@ -96,6 +96,11 @@ Sending safely
   request went out without a definite answer (timeout, server error). The
   message becomes an error that keeps ``send_started_at`` and is never
   re-sent by itself; check the provider's portal before sending again.
+* **Sending again.** *Send* on a message that may already have left
+  (``send_started_at`` or ``provider_interchange_id`` set) opens a wizard that
+  sends it only after *I checked in the provider's portal that these
+  documents were not received* is ticked, and records who confirmed it and
+  when in the message's chatter.
 * **Connector preflight.** Before it claims any message the send cron asks
   each connector once per run and company (``_edi_preflight_send``) whether
   it may send at all; a refusal leaves everything ``queued`` with the reason.
@@ -119,7 +124,8 @@ Manual operations
 ~~~~~~~~~~~~~~~~~
 
 * **Reprocess** — re-run inbound dispatch (state → ``received``).
-* **Retry Send** — re-queue a failed outbound (state → ``ready``).
+* **Send** — queue an outbound message (draft / ready / queued / error).
+  One that may already have been received needs a confirmation first.
 * **Chatter** on the message form for free-form notes and follower
   subscriptions.
 * **Activities** scheduled on the message (e.g. To-Do raised by the
