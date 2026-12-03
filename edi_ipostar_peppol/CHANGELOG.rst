@@ -5,6 +5,55 @@ Changelog
 All notable changes to **edi_ipostar_peppol** are documented here.
 Versioning follows the Odoo manifest (``18.0.x.y.z``); format follows Keep a Changelog.
 
+[18.0.1.4.0] — 2026-12-02
+-------------------------
+
+Uses what the iPoštár API documentation (https://ipostar.app/vyvojari) added
+on 2026-12-02.
+
+Added
+~~~~~
+
+- **Idempotency-Key on every send.** ``POST /invoices`` carries
+  ``odoo-<sha256 of the document>``; iPoštár keeps it 30 days. The same
+  document sent again (a human *Send again* after an unknown outcome, a
+  worker that died after posting) is answered with the original response
+  (``Idempotent-Replayed: true``, noted on the message) and is neither
+  delivered nor billed twice. ``409 IDEMPOTENCY_IN_PROGRESS`` keeps the
+  message queued; ``409 IDEMPOTENCY_KEY_REUSED`` is an error.
+- **409 DUPLICATE_INVOICE_REF** (iPoštár already has the invoice number):
+  the message adopts the original document's id, stays *sent* with a warning
+  and follows its delivery status, instead of ending in an error.
+- **Change feed for delivery status.** The status cron reads
+  ``GET /invoices?updatedSince=…`` and then follows ``nextCursor`` (stored in
+  ``ipostar.outbound.cursor``, bound to the key and environment) instead of
+  one ``GET /invoices/{id}`` per message. A failure or an MLS rejection is
+  read in full; an MLS ``REJECTED`` that arrives after *done* now turns the
+  message to error (finding I10). If the feed is not available, every *sent*
+  message is asked one by one as before, oldest update first (I11).
+
+Fixed
+~~~~~
+
+- **Received invoices waiting for approval were never fetched.** With
+  approval of received invoices on in the iPoštár zone, ``GET /inbox`` leaves
+  documents in ``approval: pending`` out unless ``includePending=true`` is
+  passed (seen on a live sandbox account, 2026-12-03). The poll now passes it.
+
+Changed
+~~~~~~~
+
+- The *outcome unknown* text says that *Send again* is safe within 30 days.
+  Automatic resend after a timeout or 5xx stays off for now, although the key
+  was verified on a live sandbox account on 2026-12-03 (replay, 409
+  ``IDEMPOTENCY_KEY_REUSED``).
+
+Verified live (sandbox, 2026-12-03): send, replay with the same key, status
+feed with cursor paging, ``FAILED`` (``0245:9999999998``) and MLS
+``REJECTED`` (``0245:9999999997``), and a received document pending approval
+reaching Odoo. The sandbox did **not** answer ``DUPLICATE_INVOICE_REF`` for a
+repeated invoice number, so that path is tested with mocks only.
+
 [18.0.1.3.0] — 2026-12-02
 -------------------------
 

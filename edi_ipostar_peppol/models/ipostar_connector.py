@@ -7,9 +7,19 @@ REST API (https://ipostar.app/vyvojari), authenticated by ``X-API-Key: ipk_…``
 * ``POST /invoices`` — raw UBL 2.1 Invoice/CreditNote (Peppol BIS 3.0) as
   ``application/xml``; iPoštár validates (XSD + Schematron incl. SK CIUS) and
   answers ``id`` + ``status``. 422 ``VALIDATION_FAILED`` lists ``issues``.
+  Every send carries an ``Idempotency-Key`` derived from the document bytes
+  (kept 30 days by iPoštár): the same document sent again is answered with the
+  original response (``Idempotent-Replayed: true``) and is neither delivered
+  nor billed twice. An invoice number iPoštár already has is refused with 409
+  ``DUPLICATE_INVOICE_REF`` naming the original document, which is adopted.
 * ``GET /invoices/{id}`` — ``QUEUED → SENDING → SENT`` or ``FAILED``;
-  ``SENT`` means the receiver's access point took it. ``mls`` carries the
-  Message Level Status (``ACCEPTED`` / ``REJECTED`` + ``mls_reason``).
+  ``SENT`` means the receiver's access point took it. ``mls_status`` carries
+  the Message Level Status (``ACCEPTED`` / ``REJECTED`` + ``mls_reason``,
+  ``AB`` in sandbox).
+* ``GET /invoices?updatedSince=…&cursor=…`` — every outbound document whose
+  status or MLS changed, so one listing replaces a call per message and an
+  MLS rejection that comes after ``SENT`` is still seen. The cursor is kept in
+  ``ipostar.outbound.cursor``.
 * ``GET /inbox`` + ``GET /inbox/{id}/xml`` — received documents.
 * ``GET /inbox/{id}/pdf`` — iPoštár's readable preview of a received
   document, attached to the vendor bill (``ipostar.inbound.pdf_preview``).
@@ -93,6 +103,12 @@ ACCOUNT_CACHE_SECONDS = 600
 PARTICIPANT_PREFIX = "iso6523-actorid-upis::"
 
 PARAM_LAST_SUCCESS = "ipostar.inbound.last_success"
+# GET /invoices change feed: "<key digest>|<cursor>" (a cursor of another key
+# or environment is never reused).
+PARAM_OUTBOUND_CURSOR = "ipostar.outbound.cursor"
+STATUS_FEED_LIMIT = 1000
+# Pages read per cron run; more → read on the next run from the stored cursor.
+STATUS_FEED_MAX_PAGES = 20
 PARAM_LAST_RESULT = "ipostar.inbound.last_result"
 TIMEOUT = 60
 # iPoštár validates documents up to 5 MB; embedded attachments are base64,
@@ -113,16 +129,25 @@ STATUS_ERROR = {"FAILED"}
 # Retried automatically only when iPoštár certainly did not take the request:
 # 402 (no credit, fixed by a top-up), 429 and 503 (refused, fixed by waiting)
 # keep the message queued. A 500/502/504 or a read timeout may come after
-# iPoštár stored the invoice, and sending it again would deliver it twice
-# (there is no idempotency key): the outcome is unknown.
+# iPoštár stored the invoice: the outcome is unknown and nothing is sent again
+# by itself. A human "Send again" is safe, though: it carries the same
+# Idempotency-Key, so a document iPoštár already has is only replayed.
 RETRYABLE_STATUS = {402, 429, 503}
+
+# 409 codes of POST /invoices
+DUPLICATE_INVOICE_REF = "DUPLICATE_INVOICE_REF"
+IDEMPOTENCY_IN_PROGRESS = "IDEMPOTENCY_IN_PROGRESS"
+IDEMPOTENCY_KEY_REUSED = "IDEMPOTENCY_KEY_REUSED"
 
 
 class IpostarApiError(Exception):
-    def __init__(self, message, status=None, retry_after=None, not_sent=False):
+    def __init__(self, message, status=None, retry_after=None, not_sent=False,
+                 body=None):
         super().__init__(message)
         self.status = status
         self.retry_after = retry_after
+        # The decoded JSON answer, if any (409 carries the original ``id``).
+        self.body = body if isinstance(body, dict) else {}
         # True only when the request certainly never reached iPoštár.
         self.not_sent = not_sent
 
@@ -131,6 +156,15 @@ class IpostarApiError(Exception):
         if self.status is None:
             return self.not_sent
         return self.status in RETRYABLE_STATUS
+
+    @property
+    def code(self):
+        """iPoštár's error code (``error`` or ``code``), upper case."""
+        for key in ("code", "error"):
+            value = self.body.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip().upper()
+        return ""
 
     @property
     def outcome_unknown(self):
@@ -247,10 +281,12 @@ class IpostarConnector(models.TransientModel):
         return "\n".join(parts) or (response.text or "")[:500]
 
     def _request(self, cfg, method, path, data=None, params=None,
-                 content_type=None, expected=(200,), raw=False):
+                 content_type=None, expected=(200,), raw=False, headers=None):
+        extra = headers or {}
         headers = {"X-API-Key": cfg["api_key"], "Accept": "application/json"}
         if content_type:
             headers["Content-Type"] = content_type
+        headers.update(extra)
         url = "%s%s" % (cfg["base_url"], path)
         try:
             response = requests.request(
@@ -266,6 +302,10 @@ class IpostarConnector(models.TransientModel):
             ) from e
         if response.status_code not in expected:
             retry_after = response.headers.get("Retry-After")
+            try:
+                body = response.json()
+            except ValueError:
+                body = None
             raise IpostarApiError(
                 _(
                     "iPoštár %(method)s %(path)s → HTTP %(status)s: %(detail)s",
@@ -276,6 +316,7 @@ class IpostarConnector(models.TransientModel):
                 ),
                 status=response.status_code,
                 retry_after=int(retry_after) if (retry_after or "").isdigit() else None,
+                body=body,
             )
         if raw:
             return response
@@ -555,12 +596,32 @@ class IpostarConnector(models.TransientModel):
                 "inside the document, base64 encoded).",
                 name=msg.display_name, size=len(payload) / 1024 / 1024,
             ))
+        idempotency_key = self._idempotency_key(payload)
+        replayed = False
         try:
-            data = self._request(
+            response = self._request(
                 cfg, "POST", "/invoices", data=payload,
                 content_type="application/xml", expected=(200, 201, 202),
+                headers={"Idempotency-Key": idempotency_key}, raw=True,
             )
+            replayed = str(
+                response.headers.get("Idempotent-Replayed") or ""
+            ).lower() == "true"
+            try:
+                data = response.json() if response.content else {}
+            except ValueError:
+                data = {}
+            if not isinstance(data, dict):
+                data = {}
         except IpostarApiError as e:
+            if e.status == 409 and e.code == DUPLICATE_INVOICE_REF and e.body.get("id"):
+                # iPoštár already has this invoice number (sent before, maybe
+                # from an earlier XML): nothing new left. Follow the original.
+                return self._adopt_duplicate(msg, e.body)
+            if e.status == 409 and e.code == IDEMPOTENCY_IN_PROGRESS:
+                # The first request with this key is still being processed:
+                # nothing new left; ask again later.
+                raise RetryableJobError(str(e)) from e
             if e.retryable:
                 # Certainly not taken (no connection, 402/429/503): leaves the
                 # message queued; edi_base's cron tries again.
@@ -570,8 +631,10 @@ class IpostarConnector(models.TransientModel):
                 # sent again by itself; the invoice stays locked.
                 raise SendOutcomeUnknownError(_(
                     "Outcome unknown: %(error)s\n\nThe invoice may have reached "
-                    "iPoštár. Check the iPoštár portal: if it is there, do NOT "
-                    "send it again; if it is not, use Send.",
+                    "iPoštár. Check the iPoštár portal, or use Send: sending "
+                    "the same document again within 30 days is safe, iPoštár "
+                    "recognises it by its Idempotency-Key and does not deliver "
+                    "it twice.",
                     error=e,
                 )) from e
             # Permanent (400/401/403/422): edi_base marks the message error
@@ -595,12 +658,52 @@ class IpostarConnector(models.TransientModel):
             )
         msg.write(vals)
         _logger.info(
-            "iPoštár accepted %s as %s (status %s, %s)",
+            "iPoštár %s %s as %s (status %s, %s)",
+            "replayed" if replayed else "accepted",
             msg.name, data.get("id"), data.get("status"),
             vals.get("provider_mode", msg.provider_mode),
         )
+        if replayed:
+            msg.message_post(body=_(
+                "iPoštár already had this document (Idempotency-Key "
+                "%(key)s), as %(id)s: it was not sent or billed again.",
+                key=idempotency_key, id=data.get("id") or "-",
+            ))
         # A status the intake already answered terminally is applied at once.
         self._apply_status(msg, data)
+        return True
+
+    @staticmethod
+    def _idempotency_key(payload):
+        """``Idempotency-Key`` for a document: a digest of its bytes.
+
+        The same bytes give the same key, so a send that reached iPoštár before
+        the answer was lost is replayed, not delivered twice, however often it
+        is sent again. A regenerated, different XML gets a new key instead of
+        409 ``IDEMPOTENCY_KEY_REUSED``; its invoice number still stops it
+        (``DUPLICATE_INVOICE_REF``). 69 ASCII characters, within iPoštár's 200.
+        """
+        return "odoo-" + hashlib.sha256(payload).hexdigest()
+
+    def _adopt_duplicate(self, msg, body):
+        """409 ``DUPLICATE_INVOICE_REF``: iPoštár already has a document with
+        this invoice number, ``body['id']``. Nothing was sent now; the message
+        follows the original document's status from here on."""
+        original = str(body.get("id"))
+        msg.write({
+            "state": "sent",
+            "blocking_level": "warning",
+            "error_message": _(
+                "iPoštár already has invoice number %(ref)s as document "
+                "%(id)s, so nothing was sent again. This message now follows "
+                "that document's delivery status.",
+                ref=msg.message_id or msg.name, id=original,
+            ),
+            "provider_interchange_id": original,
+        })
+        msg.message_post(body=msg.error_message)
+        _logger.warning("iPoštár: %s is a duplicate of document %s", msg.name, original)
+        self._apply_status(msg, body)
         return True
 
     # ------------------------------------------------------------------
@@ -608,7 +711,28 @@ class IpostarConnector(models.TransientModel):
     # ------------------------------------------------------------------
 
     def _query_status(self, message_records=None):
+        """Bring outbound messages up to date with iPoštár.
+
+        Given messages are asked one by one (``GET /invoices/{id}``). Without
+        any (the cron), the change feed ``GET /invoices?updatedSince`` is read
+        instead; if iPoštár cannot serve it, every message still ``sent`` is
+        asked one by one as before.
+        """
         if message_records is None:
+            try:
+                cfg = self._validate_config()
+                self._ensure_environment(cfg)
+            except (UserError, IpostarEnvironmentError) as e:
+                _logger.warning("iPoštár status query skipped: %s", e)
+                return
+            try:
+                return self._sync_status_feed(cfg)
+            except IpostarApiError as e:
+                if e.status == 401:
+                    _logger.warning("iPoštár status query refused: %s", e)
+                    return
+                _logger.warning(
+                    "iPoštár change feed failed, asking per message: %s", e)
             message_records = self.env["edi.message"].search(
                 [
                     ("provider", "=", PROVIDER),
@@ -617,6 +741,7 @@ class IpostarConnector(models.TransientModel):
                     ("provider_interchange_id", "!=", False),
                 ],
                 limit=500,
+                order="write_date asc, id asc",
             )
         if not message_records:
             return
@@ -626,6 +751,9 @@ class IpostarConnector(models.TransientModel):
         except (UserError, IpostarEnvironmentError) as e:
             _logger.warning("iPoštár status query skipped: %s", e)
             return
+        self._query_status_each(cfg, message_records)
+
+    def _query_status_each(self, cfg, message_records):
         for msg in message_records:
             try:
                 data = self._request(
@@ -639,6 +767,109 @@ class IpostarConnector(models.TransientModel):
                 _logger.info("iPoštár status query failed for %s: %s", msg.name, e)
                 continue
             self._apply_status(msg, data)
+
+    def _feed_key_digest(self, cfg):
+        return hashlib.sha256(
+            ("%s|%s|%s" % (cfg["environment"], cfg["base_url"], cfg["api_key"])).encode()
+        ).hexdigest()[:16]
+
+    def _feed_cursor(self, cfg):
+        stored = self.env["ir.config_parameter"].sudo().get_param(PARAM_OUTBOUND_CURSOR) or ""
+        digest, _sep, cursor = stored.partition("|")
+        return cursor if digest == self._feed_key_digest(cfg) and cursor else ""
+
+    def _set_feed_cursor(self, cfg, cursor):
+        self.env["ir.config_parameter"].sudo().set_param(
+            PARAM_OUTBOUND_CURSOR,
+            "%s|%s" % (self._feed_key_digest(cfg), cursor) if cursor else False,
+        )
+
+    def _feed_start(self):
+        """``updatedSince`` of the first feed read: a day before the oldest
+        message still waiting for its outcome, or the look-back window."""
+        oldest = self.env["edi.message"].search(
+            [
+                ("provider", "=", PROVIDER),
+                ("direction", "=", "out"),
+                ("state", "=", "sent"),
+                ("provider_interchange_id", "!=", False),
+            ],
+            order="create_date asc", limit=1,
+        )
+        cfg_days = self._get_config()["lookback_days"]
+        start = fields.Datetime.now() - datetime.timedelta(days=cfg_days)
+        if oldest and oldest.create_date - OVERLAP < start:
+            start = oldest.create_date - OVERLAP
+        return start.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def _sync_status_feed(self, cfg):
+        """Read ``GET /invoices`` from the stored cursor and apply every
+        change to the message that sent the document. Returns the number of
+        messages updated. Raises :class:`IpostarApiError` on the first page
+        only; a later page failing keeps the cursor of the last page read."""
+        Message = self.env["edi.message"]
+        cursor = self._feed_cursor(cfg)
+        updated = 0
+        for page in range(STATUS_FEED_MAX_PAGES):
+            params = {"limit": STATUS_FEED_LIMIT}
+            if cursor:
+                params["cursor"] = cursor
+            else:
+                params["updatedSince"] = self._feed_start()
+            try:
+                listing = self._request(cfg, "GET", "/invoices", params=params)
+            except IpostarApiError:
+                if page == 0:
+                    raise
+                break
+            items = self._inbox_items(listing) if isinstance(listing, (dict, list)) else []
+            by_id = {}
+            for item in items:
+                doc_id = str(item.get("id") or "") if isinstance(item, dict) else ""
+                if doc_id:
+                    by_id[doc_id] = item  # the same document may repeat: last wins
+            if by_id:
+                messages = Message.search([
+                    ("provider", "=", PROVIDER),
+                    ("direction", "=", "out"),
+                    ("state", "in", ("sent", "done")),
+                    ("provider_interchange_id", "in", list(by_id)),
+                ])
+                for msg in messages:
+                    if self._apply_feed_item(cfg, msg, by_id[msg.provider_interchange_id]):
+                        updated += 1
+            next_cursor = listing.get("nextCursor") if isinstance(listing, dict) else None
+            if next_cursor:
+                cursor = next_cursor
+                self._set_feed_cursor(cfg, cursor)
+            if not (isinstance(listing, dict) and listing.get("hasMore") and next_cursor):
+                break
+        _logger.info("iPoštár change feed: %s messages updated", updated)
+        return updated
+
+    def _apply_feed_item(self, cfg, msg, item):
+        """One feed row. A failure or rejection whose row lacks ``error`` /
+        ``mls_reason`` (the documentation does not promise them in the
+        listing; live rows carry them) is read in full first."""
+        status = str(item.get("status") or "").strip().upper()
+        mls = str(item.get("mls_status") or "").strip().upper()
+        before = (msg.state, msg.error_message)
+        if status in STATUS_ERROR or mls == "REJECTED":
+            if msg.state == "error":
+                return False
+            reason = item.get("error") if status in STATUS_ERROR else item.get("mls_reason")
+            if not reason:
+                try:
+                    item = self._request(
+                        cfg, "GET",
+                        "/invoices/%s" % quote(str(msg.provider_interchange_id), safe=""),
+                    )
+                except IpostarApiError as e:
+                    _logger.info("iPoštár status query failed for %s: %s", msg.name, e)
+        elif msg.state == "done":
+            return False  # nothing a done message has to learn
+        self._apply_status(msg, item)
+        return (msg.state, msg.error_message) != before
 
     def _apply_status(self, msg, data):
         status = str(data.get("status") or "").strip().upper()
@@ -703,7 +934,14 @@ class IpostarConnector(models.TransientModel):
         still comes back full cannot be split any further: ``complete`` is
         False and the poll will not count as successful.
         """
-        params = {"from": since.isoformat(), "limit": DEFAULT_INBOX_LIMIT}
+        # includePending: with approval of received invoices switched on in
+        # the iPoštár zone, a document waiting for approval is left out of the
+        # listing otherwise (seen live 2026-12-03) and would never reach Odoo.
+        params = {
+            "from": since.isoformat(),
+            "limit": DEFAULT_INBOX_LIMIT,
+            "includePending": "true",
+        }
         if until:
             params["to"] = until.isoformat()
         items = self._inbox_items(self._request(cfg, "GET", "/inbox", params=params))

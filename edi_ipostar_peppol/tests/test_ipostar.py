@@ -282,6 +282,8 @@ class TestIpostarInboxPaging(TransactionCase):
         fake, calls = self._inbox({"1": today})
         result, state = self._poll(fake)
         self.assertEqual(calls[0]["from"], (today - timedelta(days=7)).isoformat())
+        # Documents waiting for approval in the iPoštár zone are listed too.
+        self.assertEqual(calls[0].get("includePending"), "true")
         self._store(result)
         self.connector._finish_inbound_poll(state)
         self.assertTrue(self._last_success())

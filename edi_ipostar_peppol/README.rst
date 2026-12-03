@@ -26,14 +26,33 @@ Receive            ``GET /inbox?from=…`` + ``GET /inbox/{id}/xml``     cron *i
   not take is retried by the next cron run: no connection could be opened,
   402 (out of credit), 429, 503. A read timeout, a connection dropped after
   sending and 500/502/504 mean the outcome is unknown (iPoštár may have
-  stored the invoice and has no idempotency key): the message becomes an
-  error *Outcome unknown … check the iPoštár portal*, keeps
+  stored the invoice): the message becomes an error *Outcome unknown*, keeps
   ``send_started_at`` and the invoice stays locked. It is never sent again
   by itself.
+* **Idempotency.** Every ``POST /invoices`` carries ``Idempotency-Key:
+  odoo-<sha256 of the XML>`` (kept 30 days by iPoštár). Sending the same
+  document again after an unknown outcome is therefore safe: iPoštár answers
+  with the original response (``Idempotent-Replayed: true``, noted on the
+  message). ``409 DUPLICATE_INVOICE_REF`` (the invoice number is already
+  there) adopts the original document id instead of failing. The sandbox does
+  not enforce unique invoice numbers, so do not count on this check: the key
+  is the protection, and it changes when the XML is regenerated.
+* **Approval in the iPoštár zone.** The inbox is listed with
+  ``includePending=true``; without it, documents waiting for approval are
+  left out.
+* **Delivery status.** The status cron reads the change feed
+  ``GET /invoices?updatedSince=…`` / ``cursor`` (cursor in
+  ``ipostar.outbound.cursor``) instead of asking each message; MLS
+  rejections that arrive after *done* are applied too. If the feed fails,
+  each *sent* message is asked one by one.
 * **Size.** Documents over 5 MB are refused before they are sent.
 * **Sandbox.** iPoštár has no separate test URL. A new account stays in
   sandbox until it is switched over in the customer zone; the API reports it.
-  The sandbox test recipient is ``0245:9999999999``.
+  Sandbox test recipients: ``0245:9999999999`` (delivered, MLS ``AB``),
+  ``0245:9999999998`` (always ``FAILED``), ``0245:9999999997`` (MLS
+  ``REJECTED``), ``0245:<own DIČ>`` (own inbox). ``POST /sandbox/inbox``
+  injects a received document (sandbox accounts only, 500 a day). Sandbox
+  accounts are deleted at the end of every month.
 * **Environments.** See *Environments* below: the environment is an explicit
   setting with a key of its own, checked against iPoštár before every call.
 * **Receiving without an ack.** iPoštár has no acknowledge endpoint, and
@@ -160,8 +179,9 @@ Known issues
   2 000 documents a day). The paging was tested with mocked HTTP only; whether
   ``to`` is inclusive is not documented, and either reading is handled.
 * A send cut off between the iPoštár call and the commit stays ``sending``
-  and becomes an error after 15 minutes; it is never re-sent by itself
-  (iPoštár has no idempotency key).
+  and becomes an error after 15 minutes; it is never re-sent by itself.
+  Sending it again by hand is safe (Idempotency-Key), but automatic resend
+  waits until the key is verified on a live sandbox account.
 * A non-UTF-8 inbound document stops the whole poll.
 * ``ipostar.connector`` has no access rules (warning at start-up; it is only
   used through ``sudo``/cron).

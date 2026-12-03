@@ -258,11 +258,11 @@ msgstr ""
 msgid ""
 "Outcome unknown: %(error)s\n"
 "\n"
-"The invoice may have reached iPoštár. Check the iPoštár portal: if it is there, do NOT send it again; if it is not, use Send."
+"The invoice may have reached iPoštár. Check the iPoštár portal, or use Send: sending the same document again within 30 days is safe, iPoštár recognises it by its Idempotency-Key and does not deliver it twice."
 msgstr ""
 "Výsledok neznámy: %(error)s\n"
 "\n"
-"Faktúra sa možno do iPoštáru dostala. Over v portáli iPoštáru: ak tam je, NEPOSIELAJ ju znova; ak tam nie je, použi Odoslať."
+"Faktúra sa možno do iPoštáru dostala. Over to v portáli iPoštáru, alebo použi Odoslať: ten istý doklad je do 30 dní bezpečné poslať znova, iPoštár ho spozná podľa Idempotency-Key a nedoručí ho dvakrát."
 
 #. module: edi_ipostar_peppol
 #: model_terms:ir.ui.view,arch_db:edi_ipostar_peppol.view_res_config_settings_ipostar
@@ -697,3 +697,21 @@ msgstr "neznáme"
 #: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
 msgid "without a Peppol ID"
 msgstr "bez Peppol ID"
+
+#. module: edi_ipostar_peppol
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid ""
+"iPoštár already had this document (Idempotency-Key %(key)s), as %(id)s: it "
+"was not sent or billed again."
+msgstr ""
+"iPoštár tento doklad už mal (Idempotency-Key %(key)s) ako %(id)s: znova sa "
+"neodoslal ani nespoplatnil."
+
+#. module: edi_ipostar_peppol
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid ""
+"iPoštár already has invoice number %(ref)s as document %(id)s, so nothing "
+"was sent again. This message now follows that document's delivery status."
+msgstr ""
+"iPoštár už má faktúru číslo %(ref)s ako doklad %(id)s, preto sa nič znova "
+"neodoslalo. Táto správa odteraz sleduje stav doručenia toho dokladu."
