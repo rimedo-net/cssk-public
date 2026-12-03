@@ -59,6 +59,22 @@ Peppol Access Point, not the ERP.
 Configuration
 =============
 
+*Product name in invoice line text* (Settings ▸ Invoicing ▸ Customer
+Invoices, per company, off by default). The invoice line shows 1:1 what is
+printed and sent: the rule sets the line text when the line is created, and
+nothing is changed on the way out.
+
+====================================  ===========================  ==============================
+Invoice line                          off (default)                on (Odoo standard)
+====================================  ===========================  ==============================
+product with sales description        ``Hodinová sadzba``          ``[PFX] Programovanie FX``
+                                                                   + ``Hodinová sadzba``
+product without sales description     ``Programovanie FX``         ``[PFX] Programovanie FX``
+text rewritten / from an order        the text as typed            product put in front
+e-invoice item name / description     line text / line text        product name / line text
+====================================  ===========================  ==============================
+
+
 Slovak partners get ``invoice_edi_format = "Slovakia (Peppol BIS 3.0)"``
 automatically. Ensure the company has a valid IČ DPH (VAT) and a Slovak IBAN on
 the relevant bank account.

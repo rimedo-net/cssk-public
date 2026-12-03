@@ -2,3 +2,4 @@
 from . import account_edi_xml_ubl_sk
 from . import res_partner
 from . import account_edi_ubl
+from . import line_text
