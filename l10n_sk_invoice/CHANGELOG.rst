@@ -8,6 +8,19 @@ Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Cha
 [Unreleased]
 ------------
 
+[18.0.1.0.5] — 2026-11-28
+-------------------------
+
+Fixed
+~~~~~
+
+- Tests: on 18.0 ``l10n_sk``'s ``vy_dod_eu`` ("0% EU", *Dodanie do EU*) has
+  no ``tax_scope``, so it is a supply of goods (§43). The two tests that used it
+  as the EU *service* tax now use a service-scoped 0 % tax. No code change.
+  Note: on 18.0 a 0 % EU invoice line without a product, or with a goods
+  product, still prints §43; services must carry a service product or a
+  service-scoped tax to get the §15 ods. 1 note.
+
 Carry-over to 18.0
 ~~~~~~~~~~~~~~~~~~
 

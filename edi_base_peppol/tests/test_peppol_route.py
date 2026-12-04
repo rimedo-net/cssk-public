@@ -101,6 +101,8 @@ class TestPeppolRoute(TransactionCase):
         spec = importlib.util.spec_from_file_location("peppol_migration", path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
+        # the migration is raw SQL: write the ORM changes above first
+        self.env.flush_all()
         module.migrate(self.env.cr, "19.0.1.3.0")
         self.company.invalidate_recordset()
         silent.invalidate_recordset()

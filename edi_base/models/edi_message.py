@@ -12,8 +12,9 @@ from xml.etree import ElementTree
 from zoneinfo import ZoneInfo
 
 from odoo import _, api, fields, models
+from odoo.modules import module as odoo_module
 
-from ..exceptions import RetryableJobError
+from ..exceptions import RetryableJobError, SendOutcomeUnknownError
 from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
@@ -24,13 +25,12 @@ class EdiMessage(models.Model):
     _inherit = ["mail.thread", "mail.activity.mixin"]
     _description = "EDI Message"
     _order = "create_date desc"
-    _sql_constraints = [
-        (
-            "message_id_direction_unique",
-            "UNIQUE(message_id, direction)",
-            "An EDI message with this ID and direction already exists.",
-        )
-    ]
+    # No uniqueness constraint on (message_id, direction): a Peppol
+    # message_id is the sender's invoice number, so two suppliers' 2026001
+    # are two rows, and an outbound one is the invoice number of whichever
+    # company sent it. Inbound duplicates are found per document family by
+    # _inbound_duplicate_domain instead; the 18.0.1.10.0 migration drops the
+    # constraint from existing databases (as on 19.0).
 
     # ------------------------------------------------------------------
     # Provider registry — extended by each provider module
@@ -187,6 +187,7 @@ class EdiMessage(models.Model):
             ("draft", "Draft"),
             ("ready", "Ready"),
             ("queued", "Queued"),
+            ("sending", "Sending"),
             ("sent", "Sent"),
             ("received", "Received"),
             ("error", "Error"),
@@ -215,6 +216,16 @@ class EdiMessage(models.Model):
     # populated from the ``job_edi_message_id`` context passed by
     # _enqueue_send), along with the queue_job_ids One2many on this model
     # and the "Queue Jobs" / "Open EDI Message" navigation buttons.
+
+    send_started_at = fields.Datetime(
+        string="Sending Started",
+        readonly=True,
+        copy=False,
+        help="Set while a send is in flight, cleared once its outcome is "
+        "known. A message that is in error and still has this set was "
+        "interrupted mid-send: it is not known whether the document reached "
+        "the access point.",
+    )
 
     partner_id = fields.Many2one("res.partner", string="Partner")
     company_id = fields.Many2one(
@@ -828,6 +839,57 @@ class EdiMessage(models.Model):
         envelope_data = connector._parse_envelope(xml_content)
         return envelope_data.get("message_id", "")
 
+    def _inbound_duplicate_domain(self, provider, connector, xml_content):
+        """Return the domain that finds an already-stored copy of an inbound
+        payload, or ``[]`` when it cannot be deduplicated.
+
+        A match is skipped AND acknowledged, which removes the package from
+        the provider's mailbox — so a key that is too narrow does not merely
+        miss a duplicate, it deletes a document. The default key is the
+        biztalk ``message_id``, unique per interchange; a document family
+        whose identifier is only unique per sender (a UBL ``cbc:ID`` is an
+        invoice number) must widen the domain with whatever makes it unique.
+        """
+        try:
+            key = self._dedup_key_for_inbound(connector, xml_content)
+        except Exception:
+            key = ""
+        if not key:
+            return []
+        return [
+            ("provider", "=", provider),
+            ("message_id", "=", key),
+            ("direction", "=", "in"),
+        ]
+
+    def _inbound_keep_duplicate(self, xml_content):
+        """Whether a payload found to duplicate a stored message is stored
+        anyway, as an error saying so, instead of only being logged.
+
+        Default ``False`` (the historical EDIFACT behaviour: a re-delivered
+        interchange is skipped). A family whose duplicates may be real
+        documents someone has to look at (Peppol) returns ``True``: a
+        document that vanishes into a log line is lost without anybody
+        noticing.
+        """
+        return False
+
+    def _inbound_duplicate_reason(self, duplicate):
+        """The error text of a stored duplicate of ``duplicate``."""
+        return _(
+            "Duplicate: the same document (%(kind)s %(number)s from %(sender)s "
+            "to %(receiver)s) was already received as EDI message %(message)s "
+            "(id %(id)s). This copy is kept for the record; nothing was "
+            "created from it. Reprocess it only if it is in fact a different "
+            "document.",
+            kind=duplicate.message_type or "-",
+            number=duplicate.message_id or "-",
+            sender=duplicate.sender_gln or "-",
+            receiver=duplicate.receiver_gln or "-",
+            message=duplicate.name or "-",
+            id=duplicate.id,
+        )
+
     def _inbound_stub_vals(self, provider, xml_content, pkg):
         """Return the create-vals for an inbound stub message.
 
@@ -986,26 +1048,34 @@ class EdiMessage(models.Model):
             # (phase 2) — a failure there leaves the stub in state=error
             # with the raw XML attached for manual re-processing.
 
+            # The very same delivery (the provider's own id) is stored
+            # already: nothing new in it.
+            if raw_id and self.search_count([
+                ("provider", "=", provider),
+                ("direction", "=", "in"),
+                ("provider_interchange_id", "=", str(raw_id)),
+            ], limit=1):
+                _logger.info(
+                    "Inbound %s %s is already stored, skipping", provider, raw_id
+                )
+                self._dispatch_ack(connector, raw_id)
+                continue
+
             # Pre-parse the envelope out-of-band for duplicate detection.
             # Delegated to a seam so non-EDIFACT families (e.g. Peppol UBL,
-            # which has no biztalk envelope) can supply their own dedup key.
-            try:
-                envelope_msg_id = self._dedup_key_for_inbound(connector, xml_content)
-            except Exception:
-                envelope_msg_id = ""
-
-            if envelope_msg_id and self.search(
-                [
-                    ("provider", "=", provider),
-                    ("message_id", "=", envelope_msg_id),
-                    ("direction", "=", "in"),
-                ],
-                limit=1,
-            ):
+            # which has no biztalk envelope) can supply their own key.
+            duplicate_domain = self._inbound_duplicate_domain(
+                provider, connector, xml_content
+            )
+            duplicate = (
+                self.search(duplicate_domain, order="id", limit=1)
+                if duplicate_domain else self.browse()
+            )
+            if duplicate and not self._inbound_keep_duplicate(xml_content):
                 _logger.info(
                     "Duplicate inbound %s %s, skipping",
                     self._name,
-                    envelope_msg_id,
+                    duplicate_domain,
                 )
                 if raw_id:
                     self._dispatch_ack(connector, raw_id)
@@ -1021,6 +1091,17 @@ class EdiMessage(models.Model):
                     stub_vals = self._inbound_stub_vals(
                         provider, xml_content, pkg
                     )
+                    if duplicate:
+                        # Kept, never processed: an error that says why.
+                        stub_vals.update({
+                            "state": "error",
+                            "blocking_level": "warning",
+                            "error_message": self._inbound_duplicate_reason(duplicate),
+                        })
+                        _logger.warning(
+                            "Inbound %s duplicates edi.message %s; stored as error",
+                            raw_id, duplicate.id,
+                        )
                     msg = self.create(stub_vals)
                     msg._store_xml(xml_content, filename=filename)
             except Exception:
@@ -1167,6 +1248,19 @@ class EdiMessage(models.Model):
         starts clean.
         """
         self.ensure_one()
+        if self._needs_resend_confirmation():
+            if not self.env.context.get("edi_resend_confirmed"):
+                raise UserError(_(
+                    "%(name)s may already have reached the access point (sending "
+                    "started %(started)s, provider ID %(provider_id)s). Sending it "
+                    "again could deliver it twice. Check the provider's portal, "
+                    "then use Send on the EDI message and confirm that the "
+                    "document was not received.",
+                    name=self.display_name,
+                    started=self.send_started_at or "-",
+                    provider_id=self.provider_interchange_id or "-",
+                ))
+            self._post_resend_confirmation()
         if connector is None:
             connector = self.env[self._get_connector_name()]
         if self.company_id:
@@ -1178,10 +1272,34 @@ class EdiMessage(models.Model):
                 "state": "queued",
                 "error_message": False,
                 "blocking_level": False,
+                "send_started_at": False,
             }
         )
         self._post_dispatch_trace()
         return self._dispatch_send(connector, max_retries)
+
+    def _needs_resend_confirmation(self):
+        """Whether this outbound message may already have left: a send was
+        started and its outcome is unknown, or the access point gave it an
+        id. Sending it again needs a human who checked the provider's
+        portal (finding I21)."""
+        self.ensure_one()
+        return self.direction == "out" and bool(
+            self.send_started_at or self.provider_interchange_id
+        )
+
+    def _post_resend_confirmation(self):
+        """Record on the message who confirmed a re-send, and when."""
+        self.ensure_one()
+        self.message_post(body=_(
+            "Sent again by %(user)s on %(date)s UTC, after confirming in the "
+            "provider's portal that the document had not been received "
+            "(sending started %(started)s, provider ID %(provider_id)s).",
+            user=self.env.user.display_name,
+            date=fields.Datetime.to_string(fields.Datetime.now()),
+            started=self.send_started_at or "-",
+            provider_id=self.provider_interchange_id or "-",
+        ))
 
     def _dispatch_send(self, connector, max_retries=5):
         """Hand a ``queued`` message to whatever will actually send it.
@@ -1209,6 +1327,95 @@ class EdiMessage(models.Model):
         """
         return connector._acknowledge_inbound(raw_id)
 
+    #: A message still ``sending`` after this long was cut off mid-send (the
+    #: worker died or timed out between the HTTP call and the commit).
+    SENDING_STALE_MINUTES = 15
+
+    def _edi_commit(self):
+        """Make what the send cron did so far durable.
+
+        Skipped under tests: a test cursor cannot be committed, and the tests
+        check the states, which are the same either way.
+        """
+        if not odoo_module.current_test:
+            self.env.cr.commit()
+
+    def _claim_for_sending(self):
+        """Move one ``queued`` message to ``sending``; False if it is not
+        ``queued`` any more or another worker holds it."""
+        self.ensure_one()
+        self.env.cr.execute(
+            "SELECT id FROM edi_message WHERE id = %s AND state = 'queued' "
+            "FOR UPDATE SKIP LOCKED",
+            (self.id,),
+        )
+        if not self.env.cr.fetchone():
+            return False
+        self.invalidate_recordset(["state"])
+        self.write({"state": "sending", "send_started_at": fields.Datetime.now()})
+        return True
+
+    def _set_outcome_unknown(self, error_message):
+        """Error, keeping ``send_started_at``: whether the document left is
+        not known, so it is never re-sent by itself and the business document
+        stays locked until someone has checked with the provider."""
+        self.write({
+            "state": "error",
+            "blocking_level": "error",
+            "error_message": error_message,
+        })
+
+    @api.model
+    def _fail_stale_sending(self, providers):
+        """A send that never reported back: its outcome is unknown.
+
+        Never re-queued automatically — the document may well have left, and
+        sending it again would deliver it twice. It becomes an error, and keeps
+        ``send_started_at``, so the business document stays locked until
+        someone checks with the provider.
+        """
+        limit = fields.Datetime.now() - datetime.timedelta(
+            minutes=self.SENDING_STALE_MINUTES
+        )
+        stale = self.search([
+            ("state", "=", "sending"),
+            ("direction", "=", "out"),
+            ("provider", "in", providers),
+            ("send_started_at", "<", limit),
+        ])
+        for message in stale:
+            _logger.warning(
+                "EDI send of %s was interrupted at %s; outcome unknown",
+                message.name, message.send_started_at,
+            )
+            message._set_outcome_unknown(_(
+                "Sending was interrupted (started %(started)s UTC) and it is "
+                "not known whether the document reached the access point. "
+                "Check the provider's portal: if the document is there, do "
+                "NOT send it again; if it is not, use Send.",
+                started=message.send_started_at,
+            ))
+        if stale:
+            self._edi_commit()
+
+    @api.model
+    def _edi_preflight(self, connector):
+        """Ask ``connector`` whether it may send now; the reason if not.
+
+        Whatever the connector records while refusing (an activity for the
+        administrator) is committed at once, so the next message's rollback
+        cannot take it away.
+        """
+        try:
+            connector._edi_preflight_send()
+        except Exception as exception:  # noqa: BLE001
+            _logger.warning(
+                "EDI send through %s refused: %s", connector._name, exception
+            )
+            self._edi_commit()
+            return str(exception) or connector._name
+        return False
+
     @api.model
     def _cron_send_queued(self, limit=100):
         """Send what is ``queued`` for the providers that asked for a cron.
@@ -1217,13 +1424,12 @@ class EdiMessage(models.Model):
         by job must never appear here, or a message would be sent twice — once
         by its job and once by this.
 
-        Note the outcome is written with a plain ``write``, not
-        ``_write_outside_job``. That helper exists because a job runner rolls
-        the cursor back around a raising job, so the outcome has to be written
-        on a cursor it cannot reach. Here nothing rolls back: the savepoint
-        around the send is released, this transaction is intact, and a write on
-        a separate cursor could not even see a row this transaction has not
-        committed.
+        Each message is committed twice: as ``sending`` before it leaves, and
+        with its outcome right after. A worker that dies or times out half-way
+        through a run therefore never rolls back documents that already left
+        (which the next run would send again); at most the one in flight is
+        left ``sending``, and :meth:`_fail_stale_sending` hands that to a human
+        instead of guessing.
         """
         providers = [
             provider for provider, mode in self.PROVIDER_DISPATCH_MAP.items()
@@ -1231,21 +1437,43 @@ class EdiMessage(models.Model):
         ]
         if not providers:
             return
+        self._fail_stale_sending(providers)
         messages = self.search([
             ("state", "=", "queued"),
             ("direction", "=", "out"),
             ("provider", "in", providers),
         ], limit=limit, order="id")
+        refused = {}
         for message in messages:
             connector = self.env[message._get_connector_name()]
             if message.company_id:
                 connector = connector.with_company(message.company_id)
+            key = (connector._name, message.company_id.id)
+            if key not in refused:
+                refused[key] = self._edi_preflight(connector)
+            if refused[key]:
+                # Nothing leaves: the message stays queued, saying why.
+                if message.error_message != refused[key]:
+                    message.write({
+                        "error_message": refused[key],
+                        "blocking_level": "warning",
+                    })
+                continue
+            if not message._claim_for_sending():
+                continue
+            self._edi_commit()
             try:
                 # Each message in its own savepoint: one unsendable document
                 # must not hold up the rest of the run, and the failure belongs
                 # on that message rather than in a traceback nobody reads.
                 with self.env.cr.savepoint():
                     connector._send_message(message)
+                message.write({"send_started_at": False})
+            except SendOutcomeUnknownError as exception:
+                # Out, but no definite answer: never retried by itself.
+                _logger.warning("EDI cron send outcome unknown for %s: %s",
+                                message.name, exception)
+                message._set_outcome_unknown(str(exception))
             except RetryableJobError as exception:
                 # The same signal a job runner acts on, honoured the same way:
                 # leave it queued and let the next tick try again. Losing this
@@ -1254,6 +1482,8 @@ class EdiMessage(models.Model):
                 _logger.info("EDI cron send deferred for %s: %s",
                              message.name, exception)
                 message.write({
+                    "state": "queued",
+                    "send_started_at": False,
                     "error_message": str(exception),
                     "blocking_level": "warning",
                 })
@@ -1261,8 +1491,10 @@ class EdiMessage(models.Model):
                 _logger.exception("EDI cron send failed for %s", message.name)
                 message.write({
                     "state": "error",
+                    "send_started_at": False,
                     "error_message": str(exception),
                 })
+            self._edi_commit()
 
     def _edi_related_documents(self):
         """Business documents this message should leave a chatter trace on.
@@ -1354,10 +1586,20 @@ class EdiMessage(models.Model):
         re-queuing a still-pending job from the UI, and for retries of
         failed sends. Delegates the actual enqueue + state bookkeeping to
         ``_enqueue_send``.
+
+        A message that may already have left (``send_started_at`` or
+        ``provider_interchange_id``) is not sent: the confirmation wizard
+        opens instead, and only a confirmed re-send goes out.
         """
-        for rec in self.filtered(
+        sendable = self.filtered(
             lambda r: r.direction == "out" and r.state in self.SENDABLE_STATES
+        )
+        if not self.env.context.get("edi_resend_confirmed") and any(
+            rec._needs_resend_confirmation() for rec in sendable
         ):
+            # May already have left: nothing is sent before a human confirms.
+            return sendable.action_queue_send_selected()
+        for rec in sendable:
             rec._enqueue_send()
 
     def action_queue_send_selected(self):

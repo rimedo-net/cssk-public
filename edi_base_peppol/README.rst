@@ -33,6 +33,31 @@ Configuration
 #. Optionally, in *Settings ▸ EDI ▸ Peppol BIS3*, enable **Auto-send Peppol on
    Invoice Post** and/or pick the **Peppol Purchase Journal** for inbound bills.
 
+Failed and rejected e-invoices
+==============================
+
+When an outbound Peppol message becomes ``error`` — the send failed, its
+outcome is unknown, the access point reports it failed, or the receiver
+rejected it — the reason is posted on the invoice and the invoice's
+salesperson (else its creator, else the administrator) gets one To-Do
+*Peppol: e-invoice not delivered*, also when the send cron was the one that
+failed. A received Invoice Response or MLR rejecting the invoice (``RE``)
+does the same. Slovensky: chyba odoslania a odmietnutie sa zapíšu do
+chatteru faktúry a autor faktúry dostane aktivitu.
+
+Receiving: duplicates
+=====================
+
+A received document counts as a duplicate only when a stored inbound message
+has the same kind (Invoice / CreditNote / response), the same sender and
+receiver endpoints and the same number (``cbc:ID``). Two suppliers' invoices
+with the same number are two documents. A real duplicate (the supplier sent the
+same invoice again) is stored as an ``error`` message whose *Error Details* name
+the message it duplicates; no second vendor bill is created. If the sender
+cannot be read from the UBL the document is stored and processed, never
+skipped. Slovensky: duplicita je iba rovnaký druh + odosielateľ + príjemca +
+číslo; skutočná duplicita sa uloží ako chyba s dôvodom, koncept sa nevytvorí.
+
 Checking a contact on the Peppol network
 ========================================
 

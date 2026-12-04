@@ -84,6 +84,26 @@ class AccountMove(models.Model):
         help="State of the most recent outbound Peppol message for this "
         "document.",
     )
+    peppol_state = fields.Selection(
+        [
+            ("draft", "Draft"),
+            ("ready", "Ready"),
+            ("queued", "Queued"),
+            ("sending", "Sending"),
+            ("sent", "Sent"),
+            ("received", "Received"),
+            ("error", "Error"),
+            ("done", "Done"),
+        ],
+        string="Peppol",
+        compute="_compute_peppol_state",
+        store=True,
+        index=True,
+        help="State of the latest Peppol message of this document: the one "
+        "sent for a customer invoice or credit note, the one received for a "
+        "vendor bill. Stored so the invoice lists can show, filter and group "
+        "by it.",
+    )
     peppol_response = fields.Char(
         string="Peppol Delivery Response",
         copy=False,
@@ -272,6 +292,21 @@ class AccountMove(models.Model):
                 else False
             )
 
+    @api.depends("move_type", "peppol_message_ids.state",
+                 "peppol_message_ids.direction")
+    def _compute_peppol_state(self):
+        # sudo for the same reason as _compute_peppol_status: listing invoices
+        # must not require edi.message access.
+        for move in self:
+            direction = (
+                "in" if move.is_purchase_document(include_receipts=True)
+                else "out"
+            )
+            messages = move.sudo().peppol_message_ids.filtered(
+                lambda m: m.direction == direction
+            ).sorted("id")
+            move.peppol_state = messages[-1:].state or False
+
     # ------------------------------------------------------------------
     # UBL generation
     # ------------------------------------------------------------------
@@ -346,7 +381,7 @@ class AccountMove(models.Model):
         msg = self.peppol_message_ids.filtered(
             lambda m: m.direction == "out"
         )[:1]
-        if msg and msg.state in ("queued", "sent"):
+        if msg and msg.state in ("queued", "sending", "sent"):
             if raise_on_error:
                 raise UserError(
                     _(

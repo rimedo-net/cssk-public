@@ -49,3 +49,39 @@ msgstr "Slovensko (Peppol BIS 3.0)"
 #: model:ir.model.fields,field_description:l10n_sk_ubl_bis3.field_res_users__invoice_edi_format
 msgid "eInvoice format"
 msgstr "Formát elektronickej faktúry"
+
+#. module: l10n_sk_ubl_bis3
+#: model:ir.model.fields,field_description:l10n_sk_ubl_bis3.field_res_company__l10n_sk_line_text_product_name
+#: model:ir.model.fields,field_description:l10n_sk_ubl_bis3.field_res_config_settings__l10n_sk_line_text_product_name
+#: model_terms:ir.ui.view,arch_db:l10n_sk_ubl_bis3.res_config_settings_view_form_l10n_sk_line_text
+msgid "Product name in invoice line text"
+msgstr "Názov produktu v texte riadku faktúry"
+
+#. module: l10n_sk_ubl_bis3
+#: model_terms:ir.ui.view,arch_db:l10n_sk_ubl_bis3.res_config_settings_view_form_l10n_sk_line_text
+msgid ""
+"Off: the line shows the sales description (the product name only when there "
+"is none), and exactly that is printed and sent by Peppol. On: Odoo standard, "
+"[code] Product + description."
+msgstr ""
+"Vypnuté: riadok ukáže predajný popis (názov produktu, iba ak popis nemá) a "
+"presne to sa vytlačí aj pošle cez Peppol. Zapnuté: štandard Odoo, [kód] "
+"Produkt + popis."
+
+#. module: l10n_sk_ubl_bis3
+#. odoo-python
+#: code:addons/l10n_sk_ubl_bis3/models/account_edi_ubl.py:0
+msgid "Credit note for %s, linked."
+msgstr "Dobropis k %s, prepojený."
+
+#. module: l10n_sk_ubl_bis3
+#. odoo-python
+#: code:addons/l10n_sk_ubl_bis3/models/account_edi_ubl.py:0
+msgid "Credit note for invoice %s, which is not in Odoo (yet)."
+msgstr "Dobropis k faktúre %s, ktorá (zatiaľ) nie je v Odoo."
+
+#. module: l10n_sk_ubl_bis3
+#. odoo-python
+#: code:addons/l10n_sk_ubl_bis3/models/account_edi_ubl.py:0
+msgid "Credit note for invoice %s: more than one matching invoice, not linked."
+msgstr "Dobropis k faktúre %s: zhoduje sa viac faktúr, neprepojený."

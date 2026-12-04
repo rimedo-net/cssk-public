@@ -5,6 +5,71 @@ Changelog
 All notable changes to **edi_base** are documented here.
 Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Changelog.
 
+[18.0.1.10.0] — 2026-12-02
+--------------------------
+
+Fixed
+~~~~~
+
+- **An upgrade no longer switches the send cron back on.** ``EDI: send queued
+  messages`` was loaded outside ``noupdate``, so every ``-u edi_base`` wrote
+  ``active = True`` over a cron switched off to stop sending. It is now
+  ``noupdate``; the pre-migration marks the existing record ``noupdate`` too,
+  because Odoo never updates that flag from the XML for a record that already
+  exists.
+
+Added
+~~~~~
+
+- ``edi.connector.mixin._edi_preflight_send()``: the send cron asks each
+  connector once per run and company, outside any savepoint and before it
+  claims a message, whether it may send at all. A refusal leaves every
+  message ``queued`` with the reason in *Error Details*, and what the
+  connector recorded (an activity) is committed. Default: no check.
+- ``SendOutcomeUnknownError`` (``edi_base.exceptions``): a connector raises it
+  when a request went out without a definite answer. The send cron makes the
+  message an error that keeps ``send_started_at``, the same way as a send cut
+  off mid-way (``_fail_stale_sending``, now via ``_set_outcome_unknown``), and
+  never retries it by itself.
+- **Send again only after a confirmation** (finding I21). *Send* on an EDI
+  message, alone or in bulk, used to re-queue a message in error even when
+  it had ``send_started_at`` (outcome unknown) or a
+  ``provider_interchange_id`` (the access point had taken it). Such a message
+  now opens the send wizard, which lists it and requires *I checked in the
+  provider's portal that these documents were not received*; the message's
+  chatter records who confirmed and when. ``_enqueue_send`` refuses such a
+  message without the confirmation (context ``edi_resend_confirmed``), so the
+  invoice's re-send path cannot skip it either.
+- **Inbound deduplication per document family** (finding I9).
+  ``UNIQUE(message_id, direction)`` is gone (the pre-migration drops it and its
+  ``ir.model.constraint`` row): a Peppol ``message_id`` is the sender's invoice
+  number, and the second supplier's invoice with the same number could not be
+  stored. The poll now asks ``_inbound_duplicate_domain`` (widened by
+  ``edi_base_peppol``), skips a package whose provider id
+  (``provider_interchange_id``) is already stored, and, where
+  ``_inbound_keep_duplicate`` says so, stores a duplicate as an error that
+  names the original instead of logging it away.
+- Slovak translation of the new texts (``i18n/sk.po``).
+- ``data/neutralize.sql``: ``odoo-bin neutralize`` switches the send cron off
+  and puts outbound messages that were ``ready``, ``queued`` or ``sending``
+  back to ``draft``, so a copy of production sends nothing it inherited.
+
+[18.0.1.9.0] — 2026-11-24
+-------------------------
+
+Fixed
+~~~~~
+
+- **The send cron no longer sends documents twice after a crash.** It used to
+  send up to 100 queued messages in one transaction: a worker killed or timed
+  out half-way rolled all of them back to ``queued``, and the next run sent the
+  ones that had already left a second time. Each message is now committed as
+  the new state ``sending`` before it leaves and with its outcome right after.
+- A message left ``sending`` for more than 15 minutes (the run died during that
+  very send) becomes an error that says the outcome is unknown and to check the
+  provider's portal before sending again. It is never re-queued by itself, and
+  keeps the new field ``send_started_at`` so the invoice stays locked.
+
 [19.0.1.8.0] — 2026-09-29
 -------------------------
 

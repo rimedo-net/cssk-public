@@ -4,7 +4,7 @@
     "and credit notes, and business responses (MLR / Invoice Response), over "
     "any EDI transport provider",
     "author": "Data Dance s.r.o.",
-    "version": "18.0.1.6.0",
+    "version": "18.0.1.8.0",
     "depends": [
         "edi_base",
         "account_edi_ubl_cii",
@@ -14,6 +14,7 @@
         "data/peppol_clarification_data.xml",
         "wizards/peppol_invoice_response_wizard_views.xml",
         "views/account_move_views.xml",
+        "views/account_move_list_views.xml",
         "views/edi_message_views.xml",
         "views/res_config_settings_views.xml",
         "views/res_partner_views.xml",

@@ -81,6 +81,30 @@ Configuration
    article codes are resolved to Odoo products
    (default: ``barcode`` → supplier code → internal reference).
 
+Sending safely
+==============
+
+* **Stopping sending.** Switch off *Settings → Technical → Scheduled
+  Actions → EDI: send queued messages (no job runner)*. The cron is
+  ``noupdate``: upgrading ``edi_base`` leaves it off.
+* **Copies of the database.** ``odoo-bin neutralize`` runs
+  ``data/neutralize.sql``: the send cron is switched off and outbound
+  messages that were ``ready``, ``queued`` or ``sending`` go back to
+  ``draft``. Provider modules add their own (e.g. ``edi_ipostar_peppol``
+  deletes its keys).
+* **Outcome unknown.** A connector raises ``SendOutcomeUnknownError`` when a
+  request went out without a definite answer (timeout, server error). The
+  message becomes an error that keeps ``send_started_at`` and is never
+  re-sent by itself; check the provider's portal before sending again.
+* **Sending again.** *Send* on a message that may already have left
+  (``send_started_at`` or ``provider_interchange_id`` set) opens a wizard that
+  sends it only after *I checked in the provider's portal that these
+  documents were not received* is ticked, and records who confirmed it and
+  when in the message's chatter.
+* **Connector preflight.** Before it claims any message the send cron asks
+  each connector once per run and company (``_edi_preflight_send``) whether
+  it may send at all; a refusal leaves everything ``queued`` with the reason.
+
 Usage
 =====
 
@@ -100,7 +124,8 @@ Manual operations
 ~~~~~~~~~~~~~~~~~
 
 * **Reprocess** — re-run inbound dispatch (state → ``received``).
-* **Retry Send** — re-queue a failed outbound (state → ``ready``).
+* **Send** — queue an outbound message (draft / ready / queued / error).
+  One that may already have been received needs a confirmation first.
 * **Chatter** on the message form for free-form notes and follower
   subscriptions.
 * **Activities** scheduled on the message (e.g. To-Do raised by the
@@ -139,7 +164,8 @@ Models & fields
 ``edi.message`` (new, ``mail.thread`` + ``mail.activity.mixin``)
     Single audit-log model. Key fields: ``provider``, ``direction``,
     ``state``, ``message_type``, ``doc_type_code`` (more reliable than
-    ``message_type``), ``message_id`` (unique with direction),
+    ``message_type``), ``message_id`` (not unique: inbound duplicates are
+    found by ``_inbound_duplicate_domain``),
     ``sender_gln`` / ``receiver_gln`` (auto-resolve to
     ``partner_id``), ``message_xml`` (inline) or ``attachment_id``
     (large payloads), ``transmission_uuid``,

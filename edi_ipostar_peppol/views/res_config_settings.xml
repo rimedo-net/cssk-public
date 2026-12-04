@@ -10,20 +10,54 @@
             <xpath expr="//div[@name='edi_providers_anchor']" position="before">
                 <h2>iPoštár</h2>
                 <div class="ms-4" name="ipostar_section">
+                    <div class="alert alert-warning" role="alert" invisible="ipostar_environment == 'production'">
+                        SANDBOX: documents go to the iPoštár sandbox account and are not real.
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="ipostar_environment != 'production'">
+                        PRODUCTION: documents are delivered to real customers.
+                    </div>
                     <block title="Connection" name="ipostar_block">
-                        <setting help="New iPoštár accounts run in sandbox until switched over in the customer zone; sandbox sends are simulated.">
-                            <field name="ipostar_api_key" password="True" placeholder="ipk_..."/>
+                        <setting help="Each environment has its own key; switching never uses the other one. Before anything is sent or received, iPoštár must confirm the same environment and the company's Peppol ID.">
+                            <field name="ipostar_environment" widget="radio"/>
                             <div class="mt-2">
                                 <button name="action_ipostar_test_connection" type="object"
                                         string="Test connection" icon="fa-plug" class="btn-link"/>
                             </div>
                         </setting>
+                        <setting help="Key of the iPoštár sandbox account. A new iPoštár account is in sandbox until switched over in the customer zone.">
+                            <field name="ipostar_sandbox_api_key" password="True" placeholder="ipk_..."/>
+                        </setting>
+                        <setting help="Key of the production iPoštár account. Saving it binds it to this database (database UUID and web address); a copy of the database refuses to use it.">
+                            <field name="ipostar_production_api_key" password="True" placeholder="ipk_..."/>
+                            <div class="mt-1 text-muted">
+                                <field name="ipostar_production_binding" readonly="1" nolabel="1"/>
+                            </div>
+                            <div class="mt-1">
+                                <button name="action_ipostar_confirm_binding" type="object"
+                                        string="This is the production database: confirm the binding"
+                                        icon="fa-link" class="btn-link"
+                                        confirm="Only confirm in the production database. A copy of it bound to the production key would send real invoices."/>
+                            </div>
+                        </setting>
                         <setting>
                             <field name="ipostar_base_url"/>
+                        </setting>
+                    </block>
+                    <block title="Receiving" name="ipostar_inbound_block">
+                        <setting help="The next poll reads the inbox from one day before this. Set it earlier to read an older period again.">
+                            <field name="ipostar_inbound_last_success"/>
+                            <div class="mt-1 text-muted">
+                                <field name="ipostar_inbound_last_result" readonly="1" nolabel="1"/>
+                            </div>
                         </setting>
                         <setting>
                             <field name="ipostar_lookback_days"/>
                         </setting>
+                        <setting help="iPoštár's readable PDF of a received e-invoice, attached to the vendor bill.">
+                            <field name="ipostar_pdf_preview"/>
+                        </setting>
+                    </block>
+                    <block title="Transport" name="ipostar_transport_block">
                         <setting help="Only matters with several Peppol transports installed (e.g. ePošťák too).">
                             <field name="peppol_transport"/>
                         </setting>

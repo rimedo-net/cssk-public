@@ -24,6 +24,18 @@ class EdiConnectorMixin(models.AbstractModel):
             "%s: _authenticate() called but not implemented.", self._name
         )
 
+    def _edi_preflight_send(self):
+        """Raise if nothing may be sent through this connector right now.
+
+        Called by :meth:`edi.message._cron_send_queued` once per run and
+        company, outside any savepoint and before a message is claimed, so a
+        connector can refuse a whole run (wrong environment, a copied
+        database) and leave everything ``queued``, and whatever it records to
+        say so (an activity, a log line) is not rolled back with the send.
+        Default: nothing to check.
+        """
+        return True
+
     def _send_message(self, message_record):
         _logger.warning(
             "%s: _send_message() called but not implemented. "

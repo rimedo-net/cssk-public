@@ -4,14 +4,21 @@
          in PROVIDER_DISPATCH_MAP. It is inert on a database where every
          provider is dispatched by job, which is why it can ship in edi_base
          rather than in a provider module: the registry, not the installed
-         module set, decides what it touches. -->
-    <record id="cron_edi_send_queued" model="ir.cron">
-        <field name="name">EDI: send queued messages (no job runner)</field>
-        <field name="model_id" ref="model_edi_message"/>
-        <field name="state">code</field>
-        <field name="code">model._cron_send_queued()</field>
-        <field name="interval_number">2</field>
-        <field name="interval_type">minutes</field>
-        <field name="active" eval="True"/>
-    </record>
+         module set, decides what it touches.
+
+         noupdate: switching this cron off is how sending is stopped, and an
+         upgrade (-u edi_base) must never switch it back on. The migration to
+         18.0.1.10.0 marks the record noupdate on databases that installed it
+         before. -->
+    <data noupdate="1">
+        <record id="cron_edi_send_queued" model="ir.cron">
+            <field name="name">EDI: send queued messages (no job runner)</field>
+            <field name="model_id" ref="model_edi_message"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_send_queued()</field>
+            <field name="interval_number">2</field>
+            <field name="interval_type">minutes</field>
+            <field name="active" eval="True"/>
+        </record>
+    </data>
 </odoo>

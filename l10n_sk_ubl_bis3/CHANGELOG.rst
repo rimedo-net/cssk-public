@@ -8,6 +8,50 @@ Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Cha
 [Unreleased]
 ------------
 
+[18.0.3.4.0] — 2026-12-03
+-------------------------
+
+Added
+~~~~~
+
+* **The invoice line shows 1:1 what goes out.** New company setting *Product
+  name in invoice line text* (Settings ▸ Invoicing ▸ Customer Invoices,
+  ``res.company.l10n_sk_line_text_product_name``, off by default). The rule
+  acts on the line text itself (``account.move.line.name``) when it is
+  created; printing and export send it unchanged.
+
+  - **off:** a customer invoice line gets the product's sales description,
+    the product name without ``[code]`` only when there is none. A line from
+    a sales or purchase order keeps the order's text without the product Odoo
+    would put in front of it (Odoo's default order text becomes the
+    description; a rewritten text stays as typed). The Peppol UBL item name
+    and description (BT-153/154) and the Factur-X Odoo embeds in the PDF carry
+    exactly the line text. The product stays identified by its code in
+    ``SellersItemIdentification`` / ``SellerAssignedID``.
+  - **on:** Odoo's standard (``[code] Product`` + description, item name =
+    product name).
+
+  Replaces ``rdo_edi_peppol``'s export-time rewrite of ``cbc:Name``
+  (removed there in 18.0.1.4.0).
+* **A received credit note is linked to the invoice it corrects**
+  (``cac:BillingReference``, BT-25): ``reversed_entry_id`` is set when exactly
+  one invoice of the same company and partner has that number (vendor bills:
+  ``ref``). Otherwise it is not linked and the import log says why.
+
+[18.0.3.3.1] — 2026-11-28
+-------------------------
+
+Added
+~~~~~
+
+* BT-25 / BT-26 on an invoice that cancels a delivered credit note (Odoo
+  reversal of an ``out_refund``): the corrective invoice names the credit note
+  it corrects, as a credit note already names its invoice (§ 71 ods. 2 zákona
+  o DPH).
+* Received UBL: the supplier IBAN (BT-84, ``PaymentMeans/PayeeFinancialAccount``)
+  is imported onto the vendor bill's bank account, so a payment can go out
+  without retyping it.
+
 [18.0.3.2.1] — 2026-11-25
 -------------------------
 
