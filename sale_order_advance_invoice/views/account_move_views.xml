@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Linking standalone advances lives in the Action menu: the invoice
+         header keeps its own buttons. -->
+    <record id="action_server_link_advance_invoices" model="ir.actions.server">
+        <field name="name">Link Advance Invoices</field>
+        <field name="model_id" ref="account.model_account_move"/>
+        <field name="binding_model_id" ref="account.model_account_move"/>
+        <field name="binding_view_types">form</field>
+        <field name="state">code</field>
+        <field name="code">action = record.action_open_link_advance_invoices_wizard()</field>
+    </record>
+
+    <record id="view_account_invoice_filter_advance_tax_document" model="ir.ui.view">
+        <field name="name">account.invoice.select.advance.tax.document</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_account_invoice_filter"/>
+        <field name="arch" type="xml">
+            <filter name="draft" position="before">
+                <filter name="advance_tax_document" string="Advance Tax Documents"
+                        domain="[('is_advance_invoice_tax_document', '=', True)]"/>
+                <separator/>
+            </filter>
+        </field>
+    </record>
+</odoo>

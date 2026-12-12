@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_advance_invoice_list" model="ir.ui.view">
+        <field name="name">sale.order.list (advance invoices)</field>
+        <field name="model">sale.order</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <tree string="Advance Invoices" sample="1" create="0" decoration-muted="state == 'cancel'">
+                <field name="currency_id" invisible="1"/>
+                <field name="name" string="Number" readonly="1" decoration-bf="1"/>
+                <field name="date_order" optional="show"/>
+                <field name="advance_invoice_date_due" optional="show"/>
+                <field name="partner_id" readonly="1"/>
+                <field name="advance_invoice_parent_order_id" readonly="1" optional="show"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="amount_total" sum="Total" widget="monetary" decoration-bf="1" optional="show"/>
+                <field name="state" widget="badge" optional="hide"
+                       decoration-success="state == 'sale'" decoration-info="state == 'draft'"/>
+                <field name="advance_invoice_payment_status" widget="badge" optional="show"
+                       decoration-muted="advance_invoice_payment_status in ('none', 'cancelled')"
+                       decoration-warning="advance_invoice_payment_status == 'paid_partially'"
+                       decoration-success="advance_invoice_payment_status == 'paid_fully'"
+                       decoration-danger="advance_invoice_payment_status == 'overpaid'"/>
+                <field name="advance_invoice_accounting_status" widget="badge" optional="show"
+                       decoration-muted="advance_invoice_accounting_status in ('nothing_to_account', 'cancel')"
+                       decoration-info="advance_invoice_accounting_status == 'waiting'"
+                       decoration-success="advance_invoice_accounting_status == 'accounted'"/>
+                <field name="advance_invoice_paid_date" optional="show"/>
+                <field name="advance_invoice_accounting_date_due" widget="remaining_days"
+                       attrs="{'invisible': [('advance_invoice_accounting_status', '!=', 'waiting')]}"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_advance_invoice_search" model="ir.ui.view">
+        <field name="name">sale.order.search (advance invoices)</field>
+        <field name="model">sale.order</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search string="Advance Invoices">
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('client_order_ref', 'ilike', self)]"/>
+                <field name="partner_id" operator="child_of"/>
+                <field name="advance_invoice_parent_order_id"/>
+                <filter name="unpaid" string="Not Paid"
+                        domain="[('advance_invoice_payment_status', 'in', ('none', 'paid_partially'))]"/>
+                <filter name="waiting" string="Tax Document Due"
+                        domain="[('advance_invoice_accounting_status', '=', 'waiting')]"/>
+                <filter name="accounted" string="Accounted"
+                        domain="[('advance_invoice_accounting_status', '=', 'accounted')]"/>
+                <separator/>
+                <filter name="not_cancelled" string="Not Cancelled" domain="[('state', '!=', 'cancel')]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_partner" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_payment" string="Payment Status"
+                            context="{'group_by': 'advance_invoice_payment_status'}"/>
+                    <filter name="group_accounting" string="Accounting Status"
+                            context="{'group_by': 'advance_invoice_accounting_status'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_advance_invoices" model="ir.actions.act_window">
+        <field name="name">Advance Invoices</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">tree,form</field>
+        <field name="domain">[('is_advance_invoice', '=', True)]</field>
+        <field name="context">{'default_is_advance_invoice': True, 'default_require_payment': True}</field>
+        <field name="search_view_id" ref="view_advance_invoice_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No advance invoice yet</p>
+            <p>Create one from a confirmed sales order with Create Advance Invoice.</p>
+        </field>
+    </record>
+    <record id="action_advance_invoices_list_view" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">tree</field>
+        <field name="view_id" ref="view_advance_invoice_list"/>
+        <field name="act_window_id" ref="action_advance_invoices"/>
+    </record>
+    <record id="action_advance_invoices_form_view" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="sale.view_order_form"/>
+        <field name="act_window_id" ref="action_advance_invoices"/>
+    </record>
+
+    <menuitem id="menu_sale_advance_invoices" name="Advance Invoices"
+              parent="sale.sale_order_menu" action="action_advance_invoices"
+              groups="sales_team.group_sale_salesman" sequence="25"/>
+    <menuitem id="menu_account_advance_invoices" name="Advance Invoices"
+              parent="account.menu_finance_receivables" action="action_advance_invoices"
+              groups="account.group_account_invoice" sequence="14"/>
+</odoo>

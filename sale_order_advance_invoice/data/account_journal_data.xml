@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The advance tax-document journal (TDADV). Not a <record>: a company
+         may already have one; the function adopts it or creates it and gives
+         it the xmlid. Runs on every install and upgrade; idempotent. -->
+    <function model="res.company" name="_advance_invoice_journal_ensure_xmlid"/>
+</odoo>

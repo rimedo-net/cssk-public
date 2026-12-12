@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_sale_order_form_advance_invoice" model="ir.ui.view">
+        <field name="name">sale.order.form.advance.invoice</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <!-- An advance is never invoiced with the order's own buttons -->
+            <xpath expr="//header/button[@id='create_invoice']" position="attributes">
+                <attribute name="attrs">{'invisible': ['|', ('is_advance_invoice', '=', True), ('invoice_status', '!=', 'to invoice')]}</attribute>
+            </xpath>
+            <xpath expr="//header/button[@id='create_invoice_percentage']" position="attributes">
+                <attribute name="attrs">{'invisible': ['|', '|', ('is_advance_invoice', '=', True), ('invoice_status', '!=', 'no'), ('state', '!=', 'sale')]}</attribute>
+            </xpath>
+            <xpath expr="//header/button[@id='create_invoice']" position="before">
+                <field name="is_advance_invoice" invisible="1"/>
+                <field name="advance_invoice_accounting_status" invisible="1"/>
+                <button name="action_create_invoice_direct_for_advance" type="object"
+                        string="Create Tax Document" class="btn-primary"
+                        groups="account.group_account_invoice"
+                        attrs="{'invisible': ['|', ('is_advance_invoice', '=', False), ('advance_invoice_accounting_status', '!=', 'waiting')]}"/>
+            </xpath>
+            <xpath expr="//header/button[@id='create_invoice_percentage']" position="after">
+                <button name="%(sale_order_advance_invoice.action_view_sale_advance_invoice_wizard)d"
+                        type="action" string="Create Advance Invoice"
+                        attrs="{'invisible': ['|', ('is_advance_invoice', '=', True), ('state', 'not in', ('sale', 'done'))]}"/>
+            </xpath>
+            <xpath expr="//group[@name='order_details']//field[@name='payment_term_id']" position="after">
+                <field name="advance_invoice_parent_order_id" readonly="1"
+                       attrs="{'invisible': ['|', ('is_advance_invoice', '=', False), ('advance_invoice_parent_order_id', '=', False)]}"/>
+                <field name="advance_invoice_date_due"
+                       attrs="{'invisible': [('is_advance_invoice', '=', False)]}"/>
+                <field name="advance_invoice_long_term"
+                       attrs="{'invisible': [('is_advance_invoice', '=', False)], 'readonly': [('state', 'not in', ('draft', 'sent'))]}"/>
+                <field name="advance_invoice_paid_date" readonly="1"
+                       attrs="{'invisible': ['|', ('is_advance_invoice', '=', False), ('advance_invoice_paid_date', '=', False)]}"/>
+                <field name="advance_invoice_payment_status" widget="badge" readonly="1"
+                       attrs="{'invisible': [('is_advance_invoice', '=', False)]}"
+                       decoration-muted="advance_invoice_payment_status in ('none', 'cancelled')"
+                       decoration-warning="advance_invoice_payment_status == 'paid_partially'"
+                       decoration-success="advance_invoice_payment_status == 'paid_fully'"
+                       decoration-danger="advance_invoice_payment_status == 'overpaid'"/>
+                <field name="advance_invoice_accounting_status" widget="badge" readonly="1"
+                       attrs="{'invisible': [('is_advance_invoice', '=', False)]}"
+                       decoration-muted="advance_invoice_accounting_status in ('nothing_to_account', 'cancel')"
+                       decoration-info="advance_invoice_accounting_status == 'waiting'"
+                       decoration-success="advance_invoice_accounting_status == 'accounted'"/>
+                <field name="advance_invoice_accounting_date_due" readonly="1"
+                       attrs="{'invisible': ['|', ('is_advance_invoice', '=', False), ('advance_invoice_accounting_status', '!=', 'waiting')]}"/>
+                <field name="advance_invoice_partner_bank_id"
+                       attrs="{'invisible': [('is_advance_invoice', '=', False)]}"
+                       options="{'no_create': True}"/>
+                <field name="advance_invoice_display_qr_code" invisible="1"/>
+                <field name="advance_invoice_qr_code_method"
+                       attrs="{'invisible': [('advance_invoice_display_qr_code', '=', False)]}"/>
+            </xpath>
+            <div name="button_box" position="inside">
+                <field name="show_manual_transfer_link" invisible="1"/>
+                <button name="action_view_advance_invoices" type="object"
+                        class="oe_stat_button" icon="fa-file-text-o"
+                        attrs="{'invisible': ['|', ('is_advance_invoice', '=', True), ('advance_invoice_count', '=', 0)]}">
+                    <field name="advance_invoice_count" widget="statinfo" string="Advance Invoices"/>
+                </button>
+                <button name="action_view_parent_order" type="object"
+                        class="oe_stat_button" icon="fa-shopping-cart" string="Parent Order"
+                        attrs="{'invisible': ['|', ('is_advance_invoice', '=', False), ('advance_invoice_parent_order_id', '=', False)]}"/>
+                <button name="%(sale_order_advance_invoice.action_sale_order_manual_transfer_link_wizard)d"
+                        type="action" class="oe_stat_button" icon="fa-link"
+                        string="Link Manual Transfer" groups="account.group_account_invoice"
+                        attrs="{'invisible': [('show_manual_transfer_link', '=', False)]}"/>
+                <button name="action_register_manual_payment" type="object"
+                        class="oe_stat_button" icon="fa-money"
+                        string="Register Payment" groups="account.group_account_invoice"
+                        attrs="{'invisible': [('show_manual_transfer_link', '=', False)]}"/>
+            </div>
+            <xpath expr="//field[@name='order_line']/tree/field[@name='is_downpayment']" position="after">
+                <field name="is_advance_tracking" invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Advances have their own list: keep them out of quotations and orders -->
+    <record id="sale.action_quotations" model="ir.actions.act_window">
+        <field name="domain">[('is_advance_invoice', '=', False)]</field>
+    </record>
+    <record id="sale.action_quotations_with_onboarding" model="ir.actions.act_window">
+        <field name="domain">[('is_advance_invoice', '=', False)]</field>
+    </record>
+    <record id="sale.action_orders" model="ir.actions.act_window">
+        <field name="domain">[('state', 'not in', ('draft', 'sent', 'cancel')), ('is_advance_invoice', '=', False)]</field>
+    </record>
+</odoo>

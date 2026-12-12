@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_sale_advance_invoice" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.sale.advance.invoice</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@id='automatic_invoicing']" position="after">
+                <div class="col-12 col-lg-6 o_setting_box" id="advance_invoice_journal_setting">
+                    <div class="o_setting_left_pane"/>
+                    <div class="o_setting_right_pane">
+                        <span class="o_form_label">Advance Tax Documents Journal</span>
+                        <span class="fa fa-lg fa-building-o" title="Values set here are company-specific."/>
+                        <div class="text-muted">
+                            Journal of the tax documents raised on received advance payments.
+                        </div>
+                        <div class="content-group mt16">
+                            <field name="advance_invoice_journal_id" options="{'no_create': True}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-lg-6 o_setting_box" id="advance_received_account_setting">
+                    <div class="o_setting_left_pane"/>
+                    <div class="o_setting_right_pane">
+                        <span class="o_form_label">Advance Clearing Account</span>
+                        <span class="fa fa-lg fa-building-o" title="Values set here are company-specific."/>
+                        <div class="text-muted">
+                            The advance payment and the receivable side of its tax document are posted here and reconciled together.
+                        </div>
+                        <div class="content-group mt16">
+                            <field name="advance_received_account_id" options="{'no_create': True}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-lg-6 o_setting_box" id="advance_tax_doc_account_setting">
+                    <div class="o_setting_left_pane"/>
+                    <div class="o_setting_right_pane">
+                        <span class="o_form_label">Received Advance Account (short-term)</span>
+                        <span class="fa fa-lg fa-building-o" title="Values set here are company-specific."/>
+                        <div class="text-muted">
+                            Used on the tax-document income line and on the settlement deduction line.
+                        </div>
+                        <div class="content-group mt16">
+                            <field name="advance_tax_doc_account_id" options="{'no_create': True}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-lg-6 o_setting_box" id="advance_tax_doc_account_lt_setting">
+                    <div class="o_setting_left_pane"/>
+                    <div class="o_setting_right_pane">
+                        <span class="o_form_label">Received Advance Account (long-term)</span>
+                        <span class="fa fa-lg fa-building-o" title="Values set here are company-specific."/>
+                        <div class="text-muted">
+                            Used for advances flagged as long-term on the advance invoice.
+                        </div>
+                        <div class="content-group mt16">
+                            <field name="advance_tax_doc_account_lt_id" options="{'no_create': True}"/>
+                        </div>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

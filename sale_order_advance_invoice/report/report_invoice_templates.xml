@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- priority 99: layouts that replace the whole invoice document keep the
+         core title spans, so the anchors hold after them. -->
+    <template id="report_invoice_document" inherit_id="account.report_invoice_document" priority="99">
+        <xpath expr="//span[@t-if=&quot;o.move_type == 'out_invoice' and o.state == 'posted'&quot;]" position="replace">
+            <span t-if="o.move_type == 'out_invoice' and o.state == 'posted' and o.is_advance_invoice_tax_document">Tax Document on Received Payment</span>
+            <span t-if="o.move_type == 'out_invoice' and o.state == 'posted' and not o.is_advance_invoice_tax_document">Invoice</span>
+        </xpath>
+        <xpath expr="//span[@t-if=&quot;o.move_type == 'out_invoice' and o.state == 'draft'&quot;]" position="replace">
+            <span t-if="o.move_type == 'out_invoice' and o.state == 'draft' and o.is_advance_invoice_tax_document">Draft Tax Document on Received Payment</span>
+            <span t-if="o.move_type == 'out_invoice' and o.state == 'draft' and not o.is_advance_invoice_tax_document">Draft Invoice</span>
+        </xpath>
+    </template>
+</odoo>
