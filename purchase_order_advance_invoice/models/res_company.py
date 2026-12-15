@@ -1,5 +1,13 @@
 from odoo import fields, models
 
+from ..tools import (
+    adopt_advance_account_names,
+    adopt_translated_names,
+    advance_account_names,
+    write_advance_account_names,
+    write_translated_names,
+)
+
 
 class ResCompany(models.Model):
     _inherit = "res.company"
@@ -49,20 +57,41 @@ class ResCompany(models.Model):
             limit=1,
         )
 
+    def _fit_purchase_advance_account_types(self):
+        """The paid-advances accounts must not be receivables.
+
+        The tax document on a sent payment is a vendor bill that books the net
+        advance on these accounts, and core refuses a receivable account on a
+        purchase document ("Account ... is of receivable type, but is used in
+        a purchase operation"). The Slovak chart types 314000 *Poskytnuté
+        preddavky* as a receivable, so every tax document failed there. Such
+        an account becomes a current asset; it stays reconcilable, so entries
+        already on it keep their matching.
+        """
+        self.ensure_one()
+        accounts = self.advance_paid_account_id | self.advance_paid_account_lt_id
+        accounts.filtered(
+            lambda account: account.account_type == "asset_receivable"
+        ).write({"account_type": "asset_current", "reconcile": True})
+
     def _apply_purchase_advance_setup(self, spec):
         """Idempotent: creates missing accounts/journal and fills only the
         EMPTY company fields, never clobbering manual configuration."""
         self.ensure_one()
         Account = self.env["account.account"]
         for acc in spec.get("create_accounts", []):
-            if self._resolve_purchase_advance_account(acc["code"]):
+            names = advance_account_names(acc["name"])
+            existing = self._resolve_purchase_advance_account(acc["code"])
+            if existing:
+                adopt_advance_account_names(existing, names)
                 continue
-            Account.with_company(self).create({
+            account = Account.with_company(self).create({
                 "code": acc["code"],
-                "name": acc["name"],
+                "name": names.get("en_US") or next(iter(names.values())),
                 "account_type": acc.get("account_type", "liability_payable"),
                 "reconcile": acc.get("reconcile", True),
             })
+            write_advance_account_names(account, names)
         role_fields = {
             "paid_clearing": "advance_paid_clearing_account_id",
             "paid_st": "advance_paid_account_id",
@@ -75,6 +104,7 @@ class ResCompany(models.Model):
             account = self._resolve_purchase_advance_account(code)
             if account:
                 self[field_name] = account
+        self._fit_purchase_advance_account_types()
         if not self.advance_purchase_journal_id:
             Journal = self.env["account.journal"]
             journal = Journal.with_company(self).search(
@@ -84,11 +114,23 @@ class ResCompany(models.Model):
                 ],
                 limit=1,
             )
-            if not journal:
+            names = advance_account_names(spec["journal_name"])
+            if journal:
+                adopt_translated_names(journal, names)
+            else:
                 journal = Journal.with_company(self).create({
-                    "name": spec["journal_name"],
+                    "name": names.get("en_US") or next(iter(names.values())),
                     "code": spec["journal_code"],
                     "type": "purchase",
                     "company_id": self.id,
                 })
+                write_translated_names(journal, names)
             self.advance_purchase_journal_id = journal
+        elif (
+            "journal_name" in spec
+            and self.advance_purchase_journal_id.code == spec.get("journal_code")
+        ):
+            adopt_translated_names(
+                self.advance_purchase_journal_id,
+                advance_account_names(spec["journal_name"]),
+            )
