@@ -62,6 +62,7 @@ class AccountMove(models.Model):
     @api.depends(
         "name",
         "ref",
+        "payment_reference",
         "reversed_entry_id.l10n_cssk_variable_symbol",
         "company_id.l10n_cssk_refund_vs_policy",
     )
@@ -72,10 +73,14 @@ class AccountMove(models.Model):
             # and any later renumbering.
             if current and move.l10n_cssk_variable_symbol_manual:
                 continue
-            # Vendor documents: the supplier's reference fills an empty
-            # symbol once; a filled one is never replaced, neither by a new
-            # reference nor by our own numbering.
+            # Vendor documents: the bill reference fills an empty symbol once;
+            # a filled one is replaced neither by a new bill reference nor by
+            # our own numbering. Only the supplier's payment reference, the
+            # symbol they asked to be paid with, still takes over.
             if current and move.is_purchase_document(include_receipts=True):
+                requested = _symbol_digits(move.payment_reference)
+                if requested and requested != current:
+                    move.l10n_cssk_variable_symbol = requested
                 continue
             move.l10n_cssk_variable_symbol = (
                 move._l10n_cssk_default_variable_symbol()
@@ -101,8 +106,15 @@ class AccountMove(models.Model):
                     origin.name
                 )
             return _symbol_digits(self.name)
-        if self.move_type in ("in_invoice", "in_refund", "in_receipt") and self.ref:
-            return _symbol_digits(self.ref)
+        if self.move_type in ("in_invoice", "in_refund", "in_receipt"):
+            # The payment reference is the symbol the supplier wants to be paid
+            # with: a received e-invoice carries it as BT-83 (PaymentID), often
+            # different from the invoice number (BT-1, ``ref``).
+            return (
+                _symbol_digits(self.payment_reference)
+                or _symbol_digits(self.ref)
+                or False
+            )
         return False
 
     @api.depends("move_type", "company_id.l10n_cssk_default_constant_symbol")

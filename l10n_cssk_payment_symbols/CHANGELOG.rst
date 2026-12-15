@@ -5,6 +5,20 @@ Changelog
 All notable changes to **l10n_cssk_payment_symbols** are documented here.
 Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Changelog.
 
+[19.0.1.7.0] — 2026-12-15
+-------------------------
+
+Changed
+~~~~~~~
+
+- **One rule for the variable symbol of a document.** A symbol typed by a user is
+  never replaced (``l10n_cssk_variable_symbol_manual``); clearing it brings the
+  default back. On a vendor document the default comes from the digits of the
+  payment reference, and without any from the digits of the bill reference. A
+  later change of the bill reference leaves a filled symbol alone, a payment
+  reference entered later replaces an automatic one. Switching the document type
+  no longer recomputes the symbol, and a duplicate derives its own.
+
 [19.0.1.4.1] — 2026-10-27
 -------------------------
 
