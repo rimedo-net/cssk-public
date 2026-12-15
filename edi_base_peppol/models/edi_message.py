@@ -134,6 +134,25 @@ class EdiMessage(models.Model):
         self._peppol_flag_document(move, body, reason)
 
     # ------------------------------------------------------------------
+    # Sending a refused document again
+    # ------------------------------------------------------------------
+
+    def action_send(self):
+        """A refused e-invoice is generated anew from its invoice: what was
+        refused would only be refused again."""
+        refused = self.filtered(
+            lambda m: m.delivery_refused and m.direction == "out"
+            and m.state == "error" and m.peppol_move_id
+            and not m._needs_resend_confirmation()
+            and m.peppol_move_id._peppol_is_eligible()
+            and m == m.peppol_move_id.peppol_message_ids.filtered(
+                lambda other: other.direction == "out")[:1]
+        )
+        for message in refused:
+            message.peppol_move_id._peppol_emit(queue_send=True)
+        return super(EdiMessage, self - refused).action_send()
+
+    # ------------------------------------------------------------------
     # Document-family registration
     # ------------------------------------------------------------------
 

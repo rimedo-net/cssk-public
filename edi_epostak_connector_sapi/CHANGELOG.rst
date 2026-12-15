@@ -5,6 +5,15 @@ Changelog
 All notable changes to **edi_epostak_connector_sapi** are documented here.
 Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Changelog.
 
+[18.0.1.1.2] — 2026-12-15
+-------------------------
+
+Fixed
+~~~~~
+
+- One failed send no longer ends the run of the send cron for the other messages.
+- A document ePošťák refused is marked refused and can be corrected and sent again.
+
 [19.0.1.1.1] — 2026-10-03
 -------------------------
 

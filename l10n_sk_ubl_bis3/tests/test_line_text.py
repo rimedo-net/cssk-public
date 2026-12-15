@@ -5,7 +5,7 @@ and a received credit note linked to the invoice it corrects."""
 from lxml import etree
 
 from odoo import Command
-from odoo.tests import tagged
+from odoo.tests import Form, tagged
 from odoo.addons.l10n_account_edi_ubl_cii_tests.tests.common import TestUBLCommon
 
 NS = {
@@ -78,6 +78,34 @@ class TestLineText(TestUBLCommon):
         self.assertEqual(self._ubl_item(invoice), (text, text))
         self.assertEqual(self._cii_item(invoice), (text, text))
 
+    def test_rewritten_text_survives_a_later_reference(self):
+        """Filling in a reference computes the line texts again."""
+        invoice = self._invoice()
+        line = self._line(invoice)
+        line.name = "Vývoj podľa objednávky 12"
+        invoice.ref = "PO-77"
+        self.assertEqual(line.name, "Vývoj podľa objednávky 12")
+        invoice.action_post()
+        invoice.payment_reference = "2026000101"
+        self.assertEqual(line.name, "Vývoj podľa objednávky 12")
+
+    def test_default_text_follows_the_product(self):
+        invoice = self._invoice()
+        line = self._line(invoice)
+        invoice.ref = "PO-77"
+        self.assertEqual(line.name, "Hodinová sadzba")
+        other = self.env['product.product'].create({
+            'name': "Školenie", 'default_code': "SK1"})
+        with Form(invoice) as form, form.invoice_line_ids.edit(0) as line_form:
+            line_form.product_id = other
+        self.assertEqual(line.name, "Školenie")
+
+    def test_company_outside_slovakia_keeps_odoo_s_text(self):
+        invoice = self._invoice()
+        self.env.company.country_id = self.env.ref('base.cz')
+        line = self._line(invoice)
+        self.assertTrue(line._l10n_sk_product_in_text())
+
     def test_product_name_in_line_text_is_odoo_standard(self):
         self.env.company.l10n_sk_line_text_product_name = True
         invoice = self._invoice()
@@ -91,6 +119,7 @@ class TestLineText(TestUBLCommon):
 
     def test_order_text_reaches_the_invoice_without_the_product(self):
         AML = self.env['account.move.line']
+        self.env.company.country_id = self.env.ref('base.sk')
         display = self.product.display_name  # "[PFX] Programovanie FX"
         # Odoo's default order text: the description only.
         self.assertEqual(

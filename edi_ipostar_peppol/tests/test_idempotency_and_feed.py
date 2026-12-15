@@ -198,6 +198,8 @@ class TestStatusFeed(TransactionCase):
         self.assertEqual([p for p, _q in calls], ["/invoices", "/invoices/41"])
         self.assertEqual(msg.state, "error")
         self.assertIn("receiver AP down", msg.error_message)
+        self.assertTrue(msg.delivery_refused)
+        self.assertFalse(msg._needs_resend_confirmation())
 
     def test_a_cursor_of_another_key_is_not_used(self):
         self.ICP.set_param("ipostar.outbound.cursor", "0000000000000000|foreign")

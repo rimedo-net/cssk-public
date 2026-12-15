@@ -8,6 +8,17 @@ Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Cha
 [Unreleased]
 ------------
 
+[18.0.3.4.2] — 2026-12-15
+-------------------------
+
+Fixed
+~~~~~
+
+- An edited invoice line text is no longer replaced when a reference is filled in,
+  and the line text rule applies to Slovak companies only.
+- Back from upstream 18.0: a company created with its DIČ gets ``0245``, the
+  *Peppol: use 0245 + DIČ* action on contacts, the 18.0.2.0.0 migration.
+
 [18.0.3.4.1] — 2026-12-15
 -------------------------
 

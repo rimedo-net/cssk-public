@@ -8,6 +8,18 @@ Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Cha
 [Unreleased]
 ------------
 
+[18.0.1.8.1] — 2026-12-15
+-------------------------
+
+Fixed
+~~~~~
+
+- Sending needs no EDI group: whoever may send the invoice may send it via Peppol.
+- A refused invoice goes out again with its corrected content, also from *Send*
+  on the EDI message.
+- A problem with automatic sending no longer keeps the invoice from being posted.
+- The settings migration has an 18.0 number, so it runs on 18.0.
+
 [18.0.1.8.0] — 2026-12-02
 -------------------------
 

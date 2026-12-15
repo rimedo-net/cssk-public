@@ -879,6 +879,7 @@ class IpostarConnector(models.TransientModel):
             msg.write({
                 "state": "error",
                 "blocking_level": "error",
+                "delivery_refused": True,
                 "error_message": _(
                     "Rejected by the receiver (MLS): %s",
                     data.get("mls_reason") or "-",
@@ -888,6 +889,7 @@ class IpostarConnector(models.TransientModel):
             msg.write({
                 "state": "error",
                 "blocking_level": "error",
+                "delivery_refused": True,
                 "error_message": _(
                     "iPoštár status %(status)s: %(error)s",
                     status=status,
@@ -1026,9 +1028,16 @@ class IpostarConnector(models.TransientModel):
             if not response.content:
                 failed += 1
                 continue
+            try:
+                xml_content = response.content.decode("utf-8")
+            except UnicodeDecodeError:
+                # One unreadable document must not stop the others.
+                _logger.error("iPoštár: inbox %s is not UTF-8", doc_id)
+                failed += 1
+                continue
             messages.append({
                 "name": "ipostar_%s.xml" % doc_id,
-                "xml_content": response.content.decode("utf-8"),
+                "xml_content": xml_content,
                 "raw_id": doc_id,
                 "external_id": (
                     item.get("invoice_ref") or item.get("invoiceRef") or doc_id

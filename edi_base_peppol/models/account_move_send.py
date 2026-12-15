@@ -50,13 +50,17 @@ class AccountMoveSend(models.AbstractModel):
             if ("edi_peppol" not in invoice_data.get("sending_methods", ())
                     or not self._is_applicable_to_move("edi_peppol", invoice)):
                 continue
-            sent = invoice.peppol_message_ids.filtered(
-                lambda m: m.direction == "out" and m.state in ("queued", "sending", "sent"))
-            if sent:
-                continue  # already on its way, e.g. auto-sent when posted
             try:
+                # Whoever may send the invoice may send it through Peppol;
+                # the EDI groups are about the messages themselves.
+                invoice.check_access("write")
+                sudo_invoice = invoice.sudo()
+                if sudo_invoice.peppol_message_ids.filtered(
+                        lambda m: m.direction == "out"
+                        and m.state in ("queued", "sending", "sent")):
+                    continue  # already on its way, e.g. auto-sent when posted
                 with self.env.cr.savepoint():
-                    invoice._peppol_emit(queue_send=True)
+                    sudo_invoice._peppol_emit(queue_send=True)
             except Exception as error:  # noqa: BLE001 - shown in the wizard
                 previous = invoice_data.get("error")
                 errors = ([previous["error_title"]] + previous.get("errors", [])

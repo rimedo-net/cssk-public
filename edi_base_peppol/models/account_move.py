@@ -462,11 +462,27 @@ class AccountMove(models.Model):
         manual button is the default flow."""
         return self.company_id.sudo().peppol_auto_send
 
+    def _peppol_emit_on_post(self):
+        """Send the document that has just been posted.
+
+        A problem with sending never keeps the invoice from being posted: it
+        is said on the invoice. Runs as superuser, as the one who posts an
+        invoice need not be in the EDI groups.
+        """
+        self.ensure_one()
+        move = self.sudo()
+        try:
+            with self.env.cr.savepoint():
+                move._peppol_emit(queue_send=True)
+        except Exception as error:  # noqa: BLE001 - shown on the invoice
+            _logger.warning("Peppol auto-send of %s failed", self.name, exc_info=True)
+            move.message_post(body=_("Not sent via Peppol: %s", error))
+
     def action_post(self):
         res = super().action_post()
         for move in self.filtered(lambda m: m._peppol_is_eligible()):
             if move._peppol_auto_send():
-                move._peppol_emit(queue_send=True, raise_on_error=False)
+                move._peppol_emit_on_post()
         for move in self.filtered(lambda m: m._peppol_auto_send()):
             route, reason = move._peppol_route()
             if route == "blocked":
@@ -526,7 +542,8 @@ class AccountMove(models.Model):
             return False
         if not self._peppol_provider():
             return False
-        if not self._peppol_source_invoice_message():
+        # sudo: viewing a bill must not require edi.message access
+        if not self.sudo()._peppol_source_invoice_message():
             return False
         if not self._peppol_partner_addressable(self.partner_id):
             return False

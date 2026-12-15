@@ -1,0 +1,104 @@
+"""Sending a customer e-invoice without EDI rights, and again after a refusal."""
+
+from unittest.mock import patch
+
+from odoo.exceptions import UserError
+from odoo.tests import new_test_user, tagged
+
+from odoo.addons.account.tests.common import AccountTestInvoicingCommon
+
+
+@tagged("post_install", "-at_install")
+class TestSendAgain(AccountTestInvoicingCommon):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        Message = cls.env["edi.message"]
+        Message.PROVIDER_CONNECTOR_MAP["t_again"] = "edi.connector.mixin"
+        Message.PROVIDER_DISPATCH_MAP["t_again"] = "cron"
+        cls.addClassCleanup(Message.PROVIDER_CONNECTOR_MAP.pop, "t_again", None)
+        cls.addClassCleanup(Message.PROVIDER_DISPATCH_MAP.pop, "t_again", None)
+        cls.env.company.write({
+            "peppol_send_enabled": True, "peppol_scope": "addressable"})
+        address = {"peppol_eas": "0245", "peppol_endpoint": "2020000004"}
+        cls.env.company.partner_id.write(address)
+        cls.partner_a.write(dict(address, peppol_endpoint="2021111114"))
+        cls.biller = new_test_user(
+            cls.env, login="again_biller", name="Fakturant",
+            groups="base.group_user,account.group_account_invoice",
+            company_id=cls.env.company.id,
+        )
+
+    def setUp(self):
+        super().setUp()
+        Move = type(self.env["account.move"])
+        self.ubl = "<Invoice>1</Invoice>"
+        self.startPatcher(patch.object(
+            Move, "_peppol_provider", lambda move: "t_again"))
+        self.startPatcher(patch.object(
+            Move, "_peppol_generate_ubl",
+            lambda move: (self.ubl.encode(), "F.xml")))
+        self.startPatcher(patch.object(
+            Move, "_peppol_send", lambda move, msg: msg._enqueue_send()))
+
+    def _out(self, invoice):
+        return invoice.sudo().peppol_message_ids.filtered(lambda m: m.direction == "out")
+
+    def _refused(self):
+        invoice = self.init_invoice("out_invoice", amounts=[100], post=True)
+        invoice._peppol_emit()
+        message = self._out(invoice)
+        message.write({
+            "state": "error", "provider_interchange_id": "77",
+            "delivery_refused": True, "error_message": "wrong order number"})
+        self.ubl = "<Invoice>2</Invoice>"
+        return invoice, message
+
+    def test_posting_sends_for_a_user_without_edi_rights(self):
+        self.env.company.peppol_auto_send = True
+        invoice = self.init_invoice("out_invoice", amounts=[100])
+        invoice.with_user(self.biller).action_post()
+        self.assertEqual(self._out(invoice).state, "queued")
+
+    def test_send_and_print_works_without_edi_rights(self):
+        invoice = self.init_invoice("out_invoice", amounts=[100], post=True)
+        invoice = invoice.with_user(self.biller)
+        data = {invoice: {"sending_methods": {"edi_peppol"}}}
+        sender = self.env["account.move.send"].with_user(self.biller)
+        sender._call_web_service_after_invoice_pdf_render(data)
+        self.assertNotIn("error", data[invoice])
+        self.assertEqual(self._out(invoice).state, "queued")
+        # sending it once more leaves the message on its way alone
+        sender._call_web_service_after_invoice_pdf_render(data)
+        self.assertNotIn("error", data[invoice])
+        self.assertEqual(len(self._out(invoice)), 1)
+
+    def test_a_refused_invoice_goes_out_corrected(self):
+        invoice, message = self._refused()
+        invoice.action_peppol_send()
+        self.assertEqual(self._out(invoice), message)
+        self.assertEqual(message.state, "queued")
+        self.assertIn("2", message.message_xml)
+        self.assertFalse(message.provider_interchange_id)
+
+    def test_send_on_a_refused_message_generates_it_anew(self):
+        _invoice, message = self._refused()
+        message.action_send()
+        self.assertEqual(message.state, "queued")
+        self.assertIn("2", message.message_xml)
+
+    def test_an_invoice_in_doubt_can_be_posted_again(self):
+        """What may have left is not sent again, but does not block posting."""
+        self.env.company.peppol_auto_send = True
+        invoice = self.init_invoice("out_invoice", amounts=[100], post=True)
+        message = self._out(invoice)
+        message.write({"state": "error", "provider_interchange_id": "78"})
+        with self.assertRaises(UserError), self.env.cr.savepoint():
+            invoice.action_peppol_send()
+        invoice.button_draft()
+        invoice.action_post()
+        self.assertEqual(invoice.state, "posted")
+        self.assertEqual(message.state, "error")
+        self.assertTrue(invoice.message_ids.filtered(
+            lambda m: "Not sent via Peppol" in (m.body or "")))
