@@ -22,6 +22,7 @@ Changed
   number or a reference), not at once.
 - A structured payment reference (``/VS2026000101/SS/KS0308``) gives its variable
   symbol, not all its digits glued together.
+  A symbol of zeros only (``/VS0/SS1/KS``) counts as none.
 - Switching the document type no longer recomputes the symbol, and a duplicate
   derives its own.
 

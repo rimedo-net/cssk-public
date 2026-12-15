@@ -35,12 +35,16 @@ _OTHER_SYMBOLS_RE = re.compile(
 def _payment_reference_symbol(value):
     """The variable symbol a payment reference asks for: its VS token when it
     has one ("/VS2026000101/SS/KS0308"), otherwise its digits without the
-    constant and the specific symbol."""
+    constant and the specific symbol. Nothing but zeros ("/VS0/SS1/KS") is a
+    bank's way of saying there is none."""
     value = value or ""
     token = _TOKEN_RES["variable_symbol"].search(value)
-    if token and token.group(1).strip("0"):
-        return token.group(1)
-    return _symbol_digits(_OTHER_SYMBOLS_RE.sub(" ", value))
+    symbol = (
+        token.group(1)
+        if token
+        else _symbol_digits(_OTHER_SYMBOLS_RE.sub(" ", value))
+    )
+    return symbol if symbol.strip("0") else ""
 
 
 class AccountMove(models.Model):
