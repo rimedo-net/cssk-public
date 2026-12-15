@@ -8,6 +8,15 @@ Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Cha
 [Unreleased]
 ------------
 
+[18.0.3.4.1] — 2026-12-15
+-------------------------
+
+Fixed
+~~~~~
+
+- The e-invoice export failed with ``KeyError: 0`` on newer Odoo 18 builds, where
+  core leaves a single ``cac:Delivery`` node instead of a list. Both work.
+
 [18.0.3.4.0] — 2026-12-03
 -------------------------
 

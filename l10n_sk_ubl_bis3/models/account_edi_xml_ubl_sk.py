@@ -132,11 +132,16 @@ class AccountEdiXmlUbl_Sk(models.AbstractModel):
         )
         if not supply_date:
             return
-        nodes = vals['document_node']['cac:Delivery']
-        if not nodes:
-            nodes.append({'cbc:ActualDeliveryDate': {'_text': supply_date}})
-        elif not nodes[0]['cbc:ActualDeliveryDate'].get('_text'):
-            nodes[0]['cbc:ActualDeliveryDate']['_text'] = supply_date
+        # Core builds up to spring 2026 leave a list here, later ones a single
+        # node or None (BIS 3 allows one cac:Delivery).
+        delivery = vals['document_node']['cac:Delivery']
+        node = delivery[0] if isinstance(delivery, list) and delivery else delivery
+        if not node:
+            node = {'cbc:ActualDeliveryDate': {'_text': supply_date}}
+            vals['document_node']['cac:Delivery'] = (
+                [node] if isinstance(delivery, list) else node)
+        elif not (node.get('cbc:ActualDeliveryDate') or {}).get('_text'):
+            node['cbc:ActualDeliveryDate'] = {'_text': supply_date}
 
     # -------------------------------------------------------------------------
     # BIS 3.0 terms core leaves out although Odoo holds the data
