@@ -1,0 +1,634 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* edi_ipostar_peppol
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0-20260528\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-02 16:48+0000\n"
+"PO-Revision-Date: 2026-12-02 16:48+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid ""
+"%(name)s is %(size).1f MB; iPoštár accepts at most 5 MB per e-invoice. "
+"Attach fewer or smaller files (attachments travel inside the document, "
+"base64 encoded)."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "%s could not be downloaded or stored"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields.selection,name:edi_ipostar_peppol.selection__res_config_settings__ipostar_pdf_preview__always
+msgid "Always"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,help:edi_ipostar_peppol.field_res_config_settings__ipostar_pdf_preview
+msgid ""
+"Attach iPoštár's readable PDF preview of a received e-invoice to the vendor "
+"bill. By default only when the sender embedded no PDF of their own."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/res_config_settings.py:0
+msgid "Bound to this database (%(url)s) on %(at)s UTC by %(by)s."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid ""
+"Company %s has no Peppol address (EAS + endpoint), so the production account"
+" cannot be checked against it."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model,name:edi_ipostar_peppol.model_res_config_settings
+msgid "Config Settings"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model_terms:ir.ui.view,arch_db:edi_ipostar_peppol.view_res_config_settings_ipostar
+msgid "Connection"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,field_description:edi_ipostar_peppol.field_ipostar_connector__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,field_description:edi_ipostar_peppol.field_ipostar_connector__create_date
+msgid "Created on"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,field_description:edi_ipostar_peppol.field_ipostar_connector__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model,name:edi_ipostar_peppol.model_edi_message
+msgid "EDI Message"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "EDI message %s has no XML payload to send."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model_terms:ir.ui.view,arch_db:edi_ipostar_peppol.view_res_config_settings_ipostar
+msgid ""
+"Each environment has its own key; switching never uses the other one. Before"
+" anything is sent or received, iPoštár must confirm the same environment and"
+" the company's Peppol ID."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/res_config_settings.py:0
+msgid "Environment set in Odoo: %s"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,field_description:edi_ipostar_peppol.field_res_config_settings__ipostar_lookback_days
+msgid "First poll look-back (days)"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,help:edi_ipostar_peppol.field_res_config_settings__ipostar_lookback_days
+msgid ""
+"How far back the very first poll reads the iPoštár inbox, or any poll after "
+"\"Last successful poll\" has been cleared. Later polls read from the last "
+"successful poll."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,field_description:edi_ipostar_peppol.field_ipostar_connector__id
+msgid "ID"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid ""
+"INCOMPLETE, %(summary)s; %(reasons)s. The last successful poll is kept, so "
+"the same period is read again."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model,name:edi_ipostar_peppol.model_account_move
+msgid "Journal Entry"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model_terms:ir.ui.view,arch_db:edi_ipostar_peppol.view_res_config_settings_ipostar
+msgid ""
+"Key of the iPoštár sandbox account. A new iPoštár account is in sandbox "
+"until switched over in the customer zone."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model_terms:ir.ui.view,arch_db:edi_ipostar_peppol.view_res_config_settings_ipostar
+msgid ""
+"Key of the production iPoštár account. Saving it binds it to this database "
+"(database UUID and web address); a copy of the database refuses to use it."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,field_description:edi_ipostar_peppol.field_ipostar_connector__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,field_description:edi_ipostar_peppol.field_ipostar_connector__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,field_description:edi_ipostar_peppol.field_res_config_settings__ipostar_inbound_last_result
+msgid "Last poll"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,field_description:edi_ipostar_peppol.field_res_config_settings__ipostar_inbound_last_success
+msgid "Last successful poll"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/res_config_settings.py:0
+msgid "MISMATCH – nothing is sent or received: %s"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/res_config_settings.py:0
+msgid "Match – documents are sent and received in %s."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields.selection,name:edi_ipostar_peppol.selection__res_config_settings__ipostar_pdf_preview__never
+msgid "Never"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/res_config_settings.py:0
+msgid "No production key to bind."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/res_config_settings.py:0
+msgid "No production key."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "OK, %s"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model_terms:ir.ui.view,arch_db:edi_ipostar_peppol.view_res_config_settings_ipostar
+msgid ""
+"Only confirm in the production database. A copy of it bound to the "
+"production key would send real invoices."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model_terms:ir.ui.view,arch_db:edi_ipostar_peppol.view_res_config_settings_ipostar
+msgid ""
+"Only matters with several Peppol transports installed (e.g. ePošťák too)."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,help:edi_ipostar_peppol.field_res_config_settings__ipostar_inbound_last_result
+msgid ""
+"Outcome of the most recent inbound poll. INCOMPLETE means some documents "
+"were not stored; the same period is read again next time."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid ""
+"Outcome unknown: %(error)s\n"
+"\n"
+"The invoice may have reached iPoštár. Check the iPoštár portal: if it is there, do NOT send it again; if it is not, use Send."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model_terms:ir.ui.view,arch_db:edi_ipostar_peppol.view_res_config_settings_ipostar
+msgid "PRODUCTION: documents are delivered to real customers."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/res_config_settings.py:0
+msgid "Peppol ID of the account: %s"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/res_config_settings.py:0
+msgid "Peppol ID of the company: %s"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,field_description:edi_ipostar_peppol.field_res_config_settings__peppol_transport
+msgid "Peppol Transport"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields.selection,name:edi_ipostar_peppol.selection__res_config_settings__ipostar_environment__production
+msgid "Production"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,field_description:edi_ipostar_peppol.field_res_config_settings__ipostar_production_api_key
+msgid "Production API key"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,field_description:edi_ipostar_peppol.field_res_config_settings__ipostar_production_binding
+msgid "Production key binding"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model_terms:ir.ui.view,arch_db:edi_ipostar_peppol.view_res_config_settings_ipostar
+msgid "Receiving"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "Rejected by the receiver (MLS): %s"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model_terms:ir.ui.view,arch_db:edi_ipostar_peppol.view_res_config_settings_ipostar
+msgid "SANDBOX: documents go to the iPoštár sandbox account and are not real."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields.selection,name:edi_ipostar_peppol.selection__res_config_settings__ipostar_environment__sandbox
+msgid "Sandbox (test)"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,field_description:edi_ipostar_peppol.field_res_config_settings__ipostar_sandbox_api_key
+msgid "Sandbox API key"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model_terms:ir.ui.view,arch_db:edi_ipostar_peppol.view_res_config_settings_ipostar
+msgid "Test connection"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid ""
+"The environment is set to %(environment)s, but the key belongs to a "
+"%(account)s iPoštár account. Enter the key of the right account, or switch "
+"the environment deliberately in Settings → EDI → iPoštár."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "The iPoštár API URL must use https://."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid ""
+"The iPoštár API key for the %(environment)s environment is not set. Generate"
+" one in the iPoštár customer zone and enter it in Settings → EDI → iPoštár."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model_terms:ir.ui.view,arch_db:edi_ipostar_peppol.view_res_config_settings_ipostar
+msgid ""
+"The next poll reads the inbox from one day before this. Set it earlier to "
+"read an older period again."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid ""
+"The production iPoštár account is %(account)s, but company %(company)s is "
+"%(own)s on Peppol."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid ""
+"The production key is not bound to this database. Confirm the binding in "
+"Settings → EDI → iPoštár if this is the production database."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/res_config_settings.py:0
+msgid "The production key is now bound to this database."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid ""
+"The production key was bound to %(bound)s, but this database now runs at "
+"%(current)s. Nothing is sent or received until an administrator confirms the"
+" binding in Settings → EDI → iPoštár."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid ""
+"The production key was entered in another database (database.uuid differs): "
+"this looks like a copy of it. Nothing is sent or received until an "
+"administrator confirms the binding in Settings → EDI → iPoštár."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid ""
+"The sandbox iPoštár account is %(account)s, but company %(company)s is "
+"%(own)s on Peppol."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid ""
+"This database is neutralized (a copy for testing); it never works with the "
+"production iPoštár account."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model_terms:ir.ui.view,arch_db:edi_ipostar_peppol.view_res_config_settings_ipostar
+msgid "This is the production database: confirm the binding"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model_terms:ir.ui.view,arch_db:edi_ipostar_peppol.view_res_config_settings_ipostar
+msgid "Transport"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,help:edi_ipostar_peppol.field_res_config_settings__ipostar_inbound_last_success
+msgid ""
+"When a poll last saw the whole inbox and stored every new document. The next"
+" poll reads from one day before this, however long ago it was, so an outage "
+"loses nothing. Set it earlier to read an older period again; documents "
+"already in Odoo are skipped."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields.selection,name:edi_ipostar_peppol.selection__res_config_settings__ipostar_pdf_preview__missing
+msgid "When the invoice has no PDF"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,help:edi_ipostar_peppol.field_res_config_settings__ipostar_environment
+msgid ""
+"Which iPoštár account Odoo works with. Each environment has its own key, and"
+" switching never uses the other one. Before anything is sent or received "
+"iPoštár must confirm the same environment and the company's Peppol ID; "
+"otherwise nothing leaves."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,help:edi_ipostar_peppol.field_res_config_settings__peppol_transport
+msgid "Which installed EDI provider carries Peppol documents."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,help:edi_ipostar_peppol.field_res_config_settings__ipostar_sandbox_api_key
+msgid "X-API-Key of the iPoštár sandbox account (starts with ipk_)."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,help:edi_ipostar_peppol.field_res_config_settings__ipostar_production_api_key
+msgid ""
+"X-API-Key of the production iPoštár account. Saving it binds it to this "
+"database; a copy of the database will not use it."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "a single day has more documents than one page"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/res_config_settings.py:0
+#: model_terms:ir.ui.view,arch_db:edi_ipostar_peppol.view_res_config_settings_ipostar
+msgid "iPoštár"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "iPoštár %(method)s %(path)s → HTTP %(status)s: %(detail)s"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,field_description:edi_ipostar_peppol.field_res_config_settings__ipostar_base_url
+msgid "iPoštár API URL"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model,name:edi_ipostar_peppol.model_ipostar_connector
+msgid "iPoštár Connector"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,field_description:edi_ipostar_peppol.field_res_config_settings__ipostar_pdf_preview
+msgid "iPoštár PDF preview"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/res_config_settings.py:0
+msgid "iPoštár account: %s"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/res_config_settings.py:0
+msgid "iPoštár could not be asked (%(environment)s key): %(error)s"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "iPoštár did not answer: %s"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid ""
+"iPoštár did not say whether the account is in sandbox (GET /account has no "
+"'sandbox' flag), so it is not known whether documents would be real."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.model.fields,field_description:edi_ipostar_peppol.field_res_config_settings__ipostar_environment
+msgid "iPoštár environment"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "iPoštár environment check failed, nothing was sent or fetched: %s"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "iPoštár environment check refused, nothing was sent or fetched: %s"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "iPoštár is not reachable: %s"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "iPoštár status %(status)s: %(error)s"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model_terms:ir.ui.view,arch_db:edi_ipostar_peppol.view_res_config_settings_ipostar
+msgid ""
+"iPoštár's readable PDF of a received e-invoice, attached to the vendor bill."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.actions.server,name:edi_ipostar_peppol.cron_ipostar_get_messages_ir_actions_server
+msgid "iPoštár: Poll Inbound Documents"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model:ir.actions.server,name:edi_ipostar_peppol.cron_ipostar_query_status_ir_actions_server
+msgid "iPoštár: Query Outbound Delivery Status"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/res_config_settings.py:0
+msgid "iPoštár: connection OK"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/res_config_settings.py:0
+msgid "iPoštár: mismatch"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/res_config_settings.py:0
+msgid "iPoštár: no answer"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "iPoštár: nothing is sent or received"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#: model_terms:ir.ui.view,arch_db:edi_ipostar_peppol.view_res_config_settings_ipostar
+msgid "ipk_..."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "listed %(listed)s since %(since)s, %(new)s new"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "listing failed, will retry: %s"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "more documents to download, continuing"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/res_config_settings.py:0
+msgid "none"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "not polled: %s"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/res_config_settings.py:0
+msgid "not set"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "production"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "sandbox"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/res_config_settings.py:0
+msgid "unknown"
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "without a Peppol ID"
+msgstr ""

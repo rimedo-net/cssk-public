@@ -1,7 +1,24 @@
 # -*- coding: utf-8 -*-
+import copy
 import re
 
 from odoo import _, models
+
+
+def _template_insert_after(node, after, key):
+    """Insert an empty ``key`` into template ``node`` right after ``after``.
+
+    Templates fix the UBL element order, and ``dict_to_xml`` refuses a child
+    they do not list — so a BIS 3.0 element core leaves out of the template
+    cannot be emitted until it is added here, in its UBL 2.1 position.
+    """
+    if key in node:
+        return
+    items = list(node.items())
+    position = [k for k, _v in items].index(after) + 1
+    items.insert(position, (key, {}))
+    node.clear()
+    node.update(items)
 
 
 class AccountEdiXmlUbl_Sk(models.AbstractModel):
@@ -57,12 +74,134 @@ class AccountEdiXmlUbl_Sk(models.AbstractModel):
                 payment_id['_text'] = variable_symbol
 
     # -------------------------------------------------------------------------
+    # Odoo 18 port: credit note -> original invoice (BT-25 / BT-26)
+    # -------------------------------------------------------------------------
+
+    def _ubl_add_billing_reference_nodes(self, vals):
+        # EXTENDS 'account.edi.xml.ubl_bis3'
+        # A Slovak corrective document must name the invoice it corrects
+        # (§ 71 ods. 2 zákona o DPH; FS SR e-faktúra FAQ, príklad 50: BT-25).
+        # 18.0 core fills BillingReference only for Dutch suppliers.
+        super()._ubl_add_billing_reference_nodes(vals)
+        # Mirrored for an invoice that cancels a delivered credit note: it is a
+        # corrective document too and names the credit note in BT-25.
+        invoice = vals.get('invoice')
+        if not invoice:
+            return
+        origin = invoice.reversed_entry_id
+        if vals.get('document_type') != 'credit_note' and not (
+            invoice.move_type == 'out_invoice'
+            and origin
+            and origin.move_type == 'out_refund'
+        ):
+            return
+        if not origin or not origin.name or origin.name == '/':
+            return
+        nodes = vals['document_node']['cac:BillingReference']
+        if any(
+            (node.get('cac:InvoiceDocumentReference') or {}).get('cbc:ID', {}).get('_text') == origin.name
+            for node in nodes
+        ):
+            return
+        nodes.append({
+            'cac:InvoiceDocumentReference': {
+                'cbc:ID': {'_text': origin.name},
+                'cbc:IssueDate': {'_text': origin.invoice_date},
+            }
+        })
+
+    # -------------------------------------------------------------------------
+    # Odoo 18 port: delivery date (BT-72) from the taxable supply date
+    # -------------------------------------------------------------------------
+
+    def _ubl_add_invoice_delivery_nodes(self, vals):
+        # EXTENDS 'account.edi.ubl'
+        # § 74 ods. 1 písm. d) wants the date of supply on every invoice; the
+        # SK CIUS checks it as SK-R-012. 18.0 core emits cac:Delivery only for
+        # a delivery address and dates it from ``delivery_date`` (19.0 carries
+        # ``taxable_supply_date`` itself), so a plain service invoice went out
+        # with no BT-72 at all.
+        super()._ubl_add_invoice_delivery_nodes(vals)
+        invoice = vals.get('invoice')
+        if not invoice:
+            return
+        supply_date = (
+            ('taxable_supply_date' in invoice._fields and invoice.taxable_supply_date)
+            or invoice.delivery_date
+            or invoice.invoice_date
+        )
+        if not supply_date:
+            return
+        nodes = vals['document_node']['cac:Delivery']
+        if not nodes:
+            nodes.append({'cbc:ActualDeliveryDate': {'_text': supply_date}})
+        elif not nodes[0]['cbc:ActualDeliveryDate'].get('_text'):
+            nodes[0]['cbc:ActualDeliveryDate']['_text'] = supply_date
+
+    # -------------------------------------------------------------------------
+    # BIS 3.0 terms core leaves out although Odoo holds the data
+    # -------------------------------------------------------------------------
+
+    def _get_document_template(self, vals):
+        # EXTENDS 'account.edi.xml.ubl_20'
+        # A deep copy: core's templates are module-level dicts shared by every
+        # builder, so editing them in place would leak into other formats.
+        template = copy.deepcopy(super()._get_document_template(vals))
+        party = template['cac:AccountingSupplierParty']['cac:Party']
+        _template_insert_after(party['cac:PartyLegalEntity'], 'cbc:CompanyID', 'cbc:CompanyLegalForm')
+        account = template['cac:PaymentMeans']['cac:PayeeFinancialAccount']
+        _template_insert_after(account, 'cbc:ID', 'cbc:Name')
+        return template
+
+    def _ubl_add_party_legal_entity_nodes(self, vals):
+        # EXTENDS 'account.edi.xml.ubl_bis3'
+        # BT-30 / BT-47: the legal registration identifier of a Slovak party is
+        # its IČO. Core has no SK branch and falls back to the IČ DPH, which
+        # the document already carries as BT-31 / BT-48.
+        super()._ubl_add_party_legal_entity_nodes(vals)
+        partner = vals['party_vals']['partner'].commercial_partner_id
+        ico = re.sub(r'\s', '', partner.company_registry or '')
+        if partner.country_code != 'SK' or not ico:
+            return
+        for node in vals['party_node']['cac:PartyLegalEntity']:
+            node['cbc:CompanyID'] = {'_text': ico, 'schemeID': None}
+
+    def _ubl_add_accounting_supplier_party_legal_entity_nodes(self, vals):
+        # EXTENDS 'account.edi.ubl'
+        # BT-33 Seller additional legal information: the commercial register
+        # entry (§ 3a Obchodného zákonníka), kept by l10n_sk on the company.
+        super()._ubl_add_accounting_supplier_party_legal_entity_nodes(vals)
+        invoice = vals.get('invoice')
+        legal_form = invoice and (invoice.company_id.trade_registry or '').strip()
+        if not legal_form:
+            return
+        for node in vals['party_node']['cac:PartyLegalEntity']:
+            node['cbc:CompanyLegalForm'] = {'_text': legal_form}
+
+    def _ubl_get_payment_means_payee_financial_account_node_from_partner_bank(self, vals, partner_bank):
+        # EXTENDS 'account.edi.ubl'
+        # BT-85 Payment account name: the account holder, when recorded.
+        node = super()._ubl_get_payment_means_payee_financial_account_node_from_partner_bank(vals, partner_bank)
+        if node is not None and partner_bank.acc_holder_name:
+            node['cbc:Name'] = {'_text': partner_bank.acc_holder_name}
+        return node
+
+    # -------------------------------------------------------------------------
     # A Slovak party must be identifiable before the document leaves
     # -------------------------------------------------------------------------
 
     def _export_invoice_constraints(self, invoice, vals):
         # EXTENDS 'account.edi.xml.ubl_bis3'
         constraints = super()._export_invoice_constraints(invoice, vals)
+        constraints.update(self._l10n_sk_peppol_constraints(invoice, vals))
+        return constraints
+
+    def _export_invoice_constraints_new(self, invoice, vals):
+        # EXTENDS 'account.edi.xml.ubl_bis3'
+        # Odoo 18 port: 18.0 exports BIS3 through the "new" dict_to_xml path,
+        # whose constraint hook is this one; ubl_bis3 calls the ubl_20 version
+        # of _export_invoice_constraints from it, skipping our override above.
+        constraints = super()._export_invoice_constraints_new(invoice, vals)
         constraints.update(self._l10n_sk_peppol_constraints(invoice, vals))
         return constraints
 
@@ -110,3 +249,27 @@ class AccountEdiXmlUbl_Sk(models.AbstractModel):
                     eas=partner.peppol_eas or _("nothing"),
                 )
         return constraints
+
+
+class AccountEdiXmlUbl_21(models.AbstractModel):
+    _inherit = 'account.edi.xml.ubl_21'
+
+    # Core keys the CustomizationID a receiver must advertise by format.
+    # Odoo's own account_peppol looks a partner's format up in these maps
+    # whenever a partner with a Peppol address is created or its address
+    # changes (and on its "verify" button); without an entry for our format
+    # that lookup raised KeyError: 'ubl_bis3_sk' for every Slovak partner
+    # registered on Peppol. Slovakia has no national CIUS, so the IDs are
+    # plain Peppol BIS Billing 3.0 (and self-billing 3.0).
+
+    def _get_customization_ids(self):
+        # EXTENDS 'account_edi_ubl_cii'
+        ids = super()._get_customization_ids()
+        ids['ubl_bis3_sk'] = ids['ubl_bis3']
+        return ids
+
+    def _get_selfbilling_customization_ids(self):
+        # EXTENDS 'account_edi_ubl_cii'
+        ids = super()._get_selfbilling_customization_ids()
+        ids['ubl_bis3_sk'] = ids['ubl_bis3']
+        return ids

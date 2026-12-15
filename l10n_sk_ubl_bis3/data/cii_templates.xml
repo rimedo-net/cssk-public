@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Factur-X (CII) that Odoo embeds in every invoice PDF: same item name
+         and description as the Peppol UBL (models/line_text.py). -->
+    <template id="account_invoice_line_facturx_export_22_l10n_sk"
+              inherit_id="account_edi_ubl_cii.account_invoice_line_facturx_export_22">
+        <xpath expr="//*[local-name()='SpecifiedTradeProduct']/*[local-name()='Name']" position="attributes">
+            <attribute name="t-out">line._l10n_sk_cii_item_name()</attribute>
+        </xpath>
+        <xpath expr="//*[local-name()='SpecifiedTradeProduct']/*[local-name()='Description']" position="attributes">
+            <attribute name="t-out">line._l10n_sk_cii_item_description()</attribute>
+            <attribute name="t-if">line._l10n_sk_cii_item_description()</attribute>
+        </xpath>
+    </template>
+</odoo>

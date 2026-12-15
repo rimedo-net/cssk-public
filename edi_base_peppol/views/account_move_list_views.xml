@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Peppol columns in the customer invoice and vendor bill lists. -->
+    <record id="view_invoice_tree_peppol" model="ir.ui.view">
+        <field name="name">account.move.list.peppol</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_invoice_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='status_in_payment']" position="after">
+                <field name="peppol_partner_smp_status" optional="show" widget="badge"
+                    column_invisible="context.get('default_move_type') in ('in_invoice', 'in_refund', 'in_receipt')"
+                    decoration-success="peppol_partner_smp_status == 'valid'"
+                    decoration-warning="peppol_partner_smp_status and peppol_partner_smp_status != 'valid'"/>
+                <field name="peppol_state" optional="show" widget="badge"
+                    decoration-info="peppol_state in ('ready', 'queued', 'sending', 'sent')"
+                    decoration-success="peppol_state in ('done', 'received')"
+                    decoration-danger="peppol_state == 'error'"/>
+                <field name="peppol_ir_status" optional="hide" widget="badge"
+                    column_invisible="context.get('default_move_type') in ('in_invoice', 'in_refund', 'in_receipt')"
+                    decoration-success="peppol_ir_status in ('AP', 'PD')"
+                    decoration-danger="peppol_ir_status == 'RE'"
+                    decoration-warning="peppol_ir_status in ('UQ', 'CA')"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_account_invoice_filter_peppol" model="ir.ui.view">
+        <field name="name">account.move.search.peppol</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_account_invoice_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='late']" position="after">
+                <separator/>
+                <filter name="peppol_in_progress" string="Peppol: in progress"
+                    domain="[('peppol_state', 'in', ('ready', 'queued', 'sending', 'sent'))]"/>
+                <filter name="peppol_done" string="Peppol: delivered / received"
+                    domain="[('peppol_state', 'in', ('done', 'received'))]"/>
+                <filter name="peppol_error" string="Peppol: error"
+                    domain="[('peppol_state', '=', 'error')]"/>
+            </xpath>
+            <xpath expr="//group" position="inside">
+                <filter name="group_by_peppol_state" string="Peppol"
+                    context="{'group_by': 'peppol_state'}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

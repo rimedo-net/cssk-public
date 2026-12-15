@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': "Slovakia - Peppol BIS Billing 3.0 (eFaktúra)",
-    'version': '18.0.3.2.0',
+    'version': '18.0.3.4.0',
     'category': 'Accounting/Localizations/EDI',
     'summary': "Slovak e-invoicing: Peppol BIS Billing 3.0 / UBL 2.1 export",
     'description': """
@@ -38,7 +38,8 @@ the Slovak Tax Data Document (TDD, ``urn:peppol:taxdata:sk-1``) and the
         'l10n_sk_base',
     ],
     'data': [
-        'data/ir_actions_server.xml',
+        'data/cii_templates.xml',
+        'views/res_config_settings_views.xml',
     ],
     'installable': True,
     # Auto-installs once a Slovak CoA and the UBL/CII engine are both present,

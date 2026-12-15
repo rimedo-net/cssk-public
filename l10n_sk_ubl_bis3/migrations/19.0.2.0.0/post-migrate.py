@@ -1,12 +1,6 @@
 # -*- coding: utf-8 -*-
 """Move Slovak partners off 9950 (IČ DPH) onto 0245 (DIČ).
 
-18.0 port: 19.0 numbers this directory 19.0.1.2.0's successor, 19.0.2.0.0.
-Here the module was at 18.0.1.0.1 and goes to 18.0.3.2.0, so 18.0.2.0.0 is
-in the open interval MigrationManager tests (installed < dir <= current) and
-fires exactly once. A directory named after the 19.0 version would be in the
-future for this manifest and would be skipped without a word.
-
 ``_compute_peppol_eas`` recomputes only when the stored value is not already a
 valid code for the country, which is how a scheme somebody chose deliberately
 survives an upgrade. The side effect is that every Slovak partner already

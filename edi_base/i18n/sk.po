@@ -1,0 +1,807 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* edi_base
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0-20260528\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-02 16:55+0000\n"
+"PO-Revision-Date: 2026-12-02 16:55+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: sk_SK\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=4; plural=(n==1 ? 0 : n>=2 && n<=4 ? 1 : n%1!=0 ? 2: 3);\n"
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/models/edi_message.py:0
+msgid ""
+"  %(i)d. EAN=%(ean)s  qty=%(qty)s %(unit)s  price=%(price)s\n"
+"     name: %(name)s\n"
+"     supplier code: %(art)s  buyer code: %(buyer)s"
+msgstr ""
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/models/edi_message.py:0
+msgid "%(msg_type)s queued for dispatch via %(provider)s: %(link)s"
+msgstr ""
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/models/edi_message.py:0
+msgid ""
+"%(name)s may already have reached the access point (sending started "
+"%(started)s, provider ID %(provider_id)s). Sending it again could deliver it"
+" twice. Check the provider's portal, then use Send on the EDI message and "
+"confirm that the document was not received."
+msgstr ""
+"%(name)s sa možno už dostal k prístupovému bodu (odosielanie začalo "
+"%(started)s, ID u poskytovateľa %(provider_id)s). Opätovné odoslanie by ho "
+"mohlo doručiť dvakrát. Over to v portáli poskytovateľa a potom použi Odoslať"
+" na EDI správe a potvrď, že doklad nebol prijatý."
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/wizards/edi_message_send_wizard.py:0
+msgid ""
+"%s of the selected messages may already have been received. Check the "
+"provider's portal and tick the confirmation, or leave them out."
+msgstr ""
+"%s z vybraných správ už možno boli prijaté. Over to v portáli poskytovateľa "
+"a zaškrtni potvrdenie, alebo ich vynechaj."
+
+#. module: edi_base
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_send_wizard_form
+msgid ""
+": their sending was started without a\n"
+"                    known outcome, or the access point already accepted them. Sending them again\n"
+"                    could deliver the same document twice. Check the provider's portal first."
+msgstr ""
+": ich odosielanie sa začalo bez známeho výsledku alebo ich prístupový bod už"
+" prijal. Opätovné odoslanie by mohlo doručiť ten istý doklad dvakrát. Najprv"
+" to over v portáli poskytovateľa."
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__message_needaction
+msgid "Action Needed"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__activity_ids
+msgid "Activities"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__activity_exception_decoration
+msgid "Activity Exception Decoration"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__activity_state
+msgid "Activity State"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__activity_type_icon
+msgid "Activity Type Icon"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__message_attachment_count
+msgid "Attachment Count"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__blocking_level
+msgid "Blocking Level"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model,name:edi_base.model_edi_message_send_wizard
+msgid "Bulk-queue selected EDI messages for sending"
+msgstr ""
+
+#. module: edi_base
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_send_wizard_form
+msgid "Cancel"
+msgstr "Zrušiť"
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/models/edi_message.py:0
+msgid ""
+"Cannot process inbound document: %d product(s) not found in master data."
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__company_id
+msgid "Company"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model,name:edi_base.model_res_config_settings
+msgid "Config Settings"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.ui.menu,name:edi_base.menu_edi_config
+msgid "Configuration"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message_send_wizard__confirm_count
+msgid "Confirm Count"
+msgstr "Počet na potvrdenie"
+
+#. module: edi_base
+#: model:ir.model,name:edi_base.model_res_partner
+msgid "Contact"
+msgstr ""
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/models/edi_message.py:0
+msgid ""
+"Create the missing product(s) in your catalog, then reprocess this EDI "
+"message."
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__create_uid
+#: model:ir.model.fields,field_description:edi_base.field_edi_message_send_wizard__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__create_date
+#: model:ir.model.fields,field_description:edi_base.field_edi_message_send_wizard__create_date
+msgid "Created on"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__customer_ref
+msgid "Customer / Vendor Reference"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__direction
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_search
+msgid "Direction"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__display_name
+#: model:ir.model.fields,field_description:edi_base.field_edi_message_send_wizard__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__doc_family
+msgid "Document Family"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__name
+msgid "Document Name"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__doc_type_code
+msgid "Document Type Code"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields.selection,name:edi_base.selection__edi_message__state__done
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_search
+msgid "Done"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields.selection,name:edi_base.selection__edi_message__state__draft
+msgid "Draft"
+msgstr ""
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/models/edi_message.py:0
+msgid ""
+"Duplicate: the same document (%(kind)s %(number)s from %(sender)s to "
+"%(receiver)s) was already received as EDI message %(message)s (id %(id)s). "
+"This copy is kept for the record; nothing was created from it. Reprocess it "
+"only if it is in fact a different document."
+msgstr ""
+"Duplicita: ten istý doklad (%(kind)s %(number)s od %(sender)s pre "
+"%(receiver)s) už bol prijatý ako EDI správa %(message)s (id %(id)s). Táto "
+"kópia je uložená na záznam; nič sa z nej nevytvorilo. Znova ju spracuj, iba "
+"ak ide v skutočnosti o iný doklad."
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/models/edi_message.py:0
+#: model:ir.ui.menu,name:edi_base.menu_edi_root
+#: model_terms:ir.ui.view,arch_db:edi_base.view_res_config_settings_edi_base
+msgid "EDI"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model,name:edi_base.model_edi_connector_mixin
+msgid "EDI Connector (Abstract Mixin)"
+msgstr ""
+
+#. module: edi_base
+#: model:res.groups,name:edi_base.group_edi_manager
+msgid "EDI Manager"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model,name:edi_base.model_edi_message
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_form
+msgid "EDI Message"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.actions.act_window,name:edi_base.action_edi_message
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_search
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_tree
+msgid "EDI Messages"
+msgstr ""
+
+#. module: edi_base
+#: model:res.groups,name:edi_base.group_edi_user
+msgid "EDI User"
+msgstr ""
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/models/edi_message.py:0
+msgid "EDI message"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.actions.server,name:edi_base.cron_edi_send_queued_ir_actions_server
+msgid "EDI: send queued messages (no job runner)"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,help:edi_base.field_edi_message__doc_type_code
+msgid ""
+"EDIFACT document type code from the message body (e.g. 220=ORDERS, "
+"231=ORDRSP, 351=DESADV, 380=INVOIC). More reliable than message_type for "
+"dispatch because some EDI providers rewrite the header message_type."
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,help:edi_base.field_res_partner__edi_auto_send_override
+#: model:ir.model.fields,help:edi_base.field_res_users__edi_auto_send_override
+msgid ""
+"Enable per-message-type overrides of the global auto-send configuration for "
+"this customer/vendor. When off (the default), outbound EDI messages follow "
+"the global ir.config_parameter values. When on, each provider module exposes"
+" per-message-type Selection fields (`always` / `never` / `default`) that "
+"take precedence over the global setting for this commercial partner."
+msgstr ""
+
+#. module: edi_base
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_form
+msgid "Environment"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields.selection,name:edi_base.selection__edi_message__blocking_level__error
+#: model:ir.model.fields.selection,name:edi_base.selection__edi_message__state__error
+msgid "Error"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__error_message
+msgid "Error Details"
+msgstr ""
+
+#. module: edi_base
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_search
+msgid "Errors"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__external_id
+msgid "External Reference"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__message_follower_ids
+msgid "Followers"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__message_partner_ids
+msgid "Followers (Partners)"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,help:edi_base.field_edi_message__activity_type_icon
+msgid "Font awesome icon e.g. fa-tasks"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__has_message
+msgid "Has Message"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message_send_wizard__resend_confirmed
+msgid ""
+"I checked in the provider's portal that these documents were not received"
+msgstr "Overil som v portáli poskytovateľa, že tieto doklady neboli prijaté"
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__id
+#: model:ir.model.fields,field_description:edi_base.field_edi_message_send_wizard__id
+msgid "ID"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__activity_exception_icon
+msgid "Icon"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,help:edi_base.field_edi_message__activity_exception_icon
+msgid "Icon to indicate an exception activity."
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,help:edi_base.field_edi_message__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,help:edi_base.field_edi_message__message_has_error
+#: model:ir.model.fields,help:edi_base.field_edi_message__message_has_sms_error
+msgid "If checked, some messages have a delivery error."
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields.selection,name:edi_base.selection__edi_message__direction__in
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_search
+msgid "Inbound"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields.selection,name:edi_base.selection__edi_message__blocking_level__info
+msgid "Info"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__message_is_follower
+msgid "Is Follower"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__write_uid
+#: model:ir.model.fields,field_description:edi_base.field_edi_message_send_wizard__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__write_date
+#: model:ir.model.fields,field_description:edi_base.field_edi_message_send_wizard__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message_send_wizard__confirm_ids
+msgid "May already have been received"
+msgstr "Možno už boli prijaté"
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__message_date
+msgid "Message Date"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__message_has_error
+msgid "Message Delivery error"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__message_id
+msgid "Message ID"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__message_type
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_search
+msgid "Message Type"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__message_ids
+#: model:ir.ui.menu,name:edi_base.menu_edi_messages
+msgid "Messages"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,help:edi_base.field_edi_message_send_wizard__confirm_ids
+msgid ""
+"Messages whose sending was started (outcome unknown) or that the access "
+"point already accepted. Sending them again could deliver them twice."
+msgstr ""
+"Správy, ktorých odosielanie sa začalo (výsledok neznámy) alebo ktoré "
+"prístupový bod už prijal. Opätovné odoslanie by ich mohlo doručiť dvakrát."
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__provider_mode
+msgid "Mode"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__my_activity_date_deadline
+msgid "My Activity Deadline"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__activity_date_deadline
+msgid "Next Activity Deadline"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__activity_summary
+msgid "Next Activity Summary"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__activity_type_id
+msgid "Next Activity Type"
+msgstr ""
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/models/edi_message.py:0
+msgid ""
+"None of the selected messages can be sent (must be outbound and in state "
+"draft / ready / error)."
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__message_needaction_counter
+msgid "Number of Actions"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__message_has_error_counter
+msgid "Number of errors"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,help:edi_base.field_edi_message__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,help:edi_base.field_edi_message__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields.selection,name:edi_base.selection__edi_message__direction__out
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_search
+msgid "Outbound"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_res_partner__edi_auto_send_override
+#: model:ir.model.fields,field_description:edi_base.field_res_users__edi_auto_send_override
+msgid "Override EDI auto-send"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__partner_id
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_search
+msgid "Partner"
+msgstr ""
+
+#. module: edi_base
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_search
+msgid "Pending"
+msgstr ""
+
+#. module: edi_base
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_search
+msgid "Production"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__provider
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_search
+msgid "Provider"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__provider_interchange_id
+msgid "Provider Interchange ID"
+msgstr ""
+
+#. module: edi_base
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_form
+msgid "Provider correlation"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields.selection,name:edi_base.selection__edi_message__state__queued
+msgid "Queued"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,help:edi_base.field_edi_message__provider_mode
+msgid ""
+"Raw test/production mode value stamped at create time. Meaning is provider-"
+"specific (e.g. 'test'/'production' for Editel, '1'/'0' for GRiT)."
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields.selection,name:edi_base.selection__edi_message__state__ready
+msgid "Ready"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields.selection,name:edi_base.selection__edi_message__state__received
+msgid "Received"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__receiver_gln
+msgid "Receiver GLN"
+msgstr ""
+
+#. module: edi_base
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_form
+msgid "Reprocess"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__activity_user_id
+msgid "Responsible User"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__message_has_sms_error
+msgid "SMS Delivery error"
+msgstr ""
+
+#. module: edi_base
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_form
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_send_wizard_form
+msgid "Send"
+msgstr "Odoslať"
+
+#. module: edi_base
+#: model:ir.actions.server,name:edi_base.action_server_edi_message_bulk_send
+msgid "Send (queue dispatch)"
+msgstr ""
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/models/edi_message.py:0
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_send_wizard_form
+msgid "Send EDI Messages"
+msgstr "Odoslať EDI správy"
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message_send_wizard__sendable_count
+msgid "Sendable Count"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__sender_gln
+msgid "Sender GLN"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields.selection,name:edi_base.selection__edi_message__state__sending
+msgid "Sending"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__send_started_at
+msgid "Sending Started"
+msgstr ""
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/models/edi_message.py:0
+msgid ""
+"Sending was interrupted (started %(started)s UTC) and it is not known "
+"whether the document reached the access point. Check the provider's portal: "
+"if the document is there, do NOT send it again; if it is not, use Send."
+msgstr ""
+"Odosielanie bolo prerušené (začalo %(started)s UTC) a nie je známe, či sa "
+"doklad dostal k prístupovému bodu. Over to v portáli poskytovateľa: ak tam "
+"doklad je, NEPOSIELAJ ho znova; ak tam nie je, použi Odoslať."
+
+#. module: edi_base
+#: model:ir.model.fields.selection,name:edi_base.selection__edi_message__state__sent
+msgid "Sent"
+msgstr ""
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/models/edi_message.py:0
+msgid ""
+"Sent again by %(user)s on %(date)s UTC, after confirming in the provider's "
+"portal that the document had not been received (sending started %(started)s,"
+" provider ID %(provider_id)s)."
+msgstr ""
+"Znova odoslal %(user)s dňa %(date)s UTC po potvrdení, že v portáli "
+"poskytovateľa overil, že doklad nebol prijatý (odosielanie začalo "
+"%(started)s, ID u poskytovateľa %(provider_id)s)."
+
+#. module: edi_base
+#: model:ir.model.fields,help:edi_base.field_edi_message__send_started_at
+msgid ""
+"Set while a send is in flight, cleared once its outcome is known. A message "
+"that is in error and still has this set was interrupted mid-send: it is not "
+"known whether the document reached the access point."
+msgstr ""
+
+#. module: edi_base
+#: model:ir.actions.act_window,name:edi_base.action_edi_config_settings
+#: model:ir.ui.menu,name:edi_base.menu_edi_config_settings
+msgid "Settings"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message_send_wizard__skipped_count
+msgid "Skipped Count"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__state
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_search
+msgid "State"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,help:edi_base.field_edi_message__activity_state
+msgid ""
+"Status based on activities\n"
+"Overdue: Due date is already passed\n"
+"Today: Activity date is today\n"
+"Planned: Future activities."
+msgstr ""
+
+#. module: edi_base
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_form
+msgid "TEST"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__is_test_mode
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_search
+msgid "Test Mode"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,help:edi_base.field_edi_message__customer_ref
+msgid ""
+"The counterparty's reference number — the buyer's order number for sale-side"
+" messages, the vendor's order reference for purchase-side messages. "
+"Propagated from the originating sale_order.client_order_ref / "
+"purchase_order.partner_ref so a whole document conversation (ORDERS → ORDRSP"
+" → DESADV → INVOIC) can be searched by the same reference value."
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,help:edi_base.field_edi_message__doc_family
+msgid ""
+"The document standard of this message (e.g. EDIFACT vs Peppol BIS3). "
+"Independent of the provider/transport used to carry it."
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__transmission_uuid
+msgid "Transmission UUID"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,help:edi_base.field_edi_message__is_test_mode
+msgid "True if this message was created in test mode."
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,help:edi_base.field_edi_message__activity_exception_decoration
+msgid "Type of the exception activity on record."
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields.selection,name:edi_base.selection__edi_message__blocking_level__warning
+msgid "Warning"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__website_message_ids
+msgid "Website Messages"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,help:edi_base.field_edi_message__website_message_ids
+msgid "Website communication history"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message_send_wizard__sendable_ids
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_send_wizard_form
+msgid "Will be sent"
+msgstr "Odošle sa"
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message_send_wizard__skipped_ids
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_send_wizard_form
+msgid "Will be skipped"
+msgstr "Preskočí sa"
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__attachment_id
+msgid "XML Attachment"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__message_xml
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_form
+msgid "XML Content"
+msgstr ""
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/wizards/edi_message_send_wizard.py:0
+msgid "already done"
+msgstr ""
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/wizards/edi_message_send_wizard.py:0
+msgid "already sent"
+msgstr ""
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/wizards/edi_message_send_wizard.py:0
+msgid "inbound"
+msgstr ""
+
+#. module: edi_base
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_send_wizard_form
+msgid ""
+"message(s)\n"
+"                    may already have been received"
+msgstr "správ(y) už možno boli prijaté"
+
+#. module: edi_base
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_send_wizard_form
+msgid ""
+"message(s) will be\n"
+"                    queued for sending."
+msgstr ""
+
+#. module: edi_base
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_send_wizard_form
+msgid ""
+"of the selected message(s) cannot be sent and\n"
+"                    will be skipped (already sent/done, inbound, or otherwise not in a sendable state).\n"
+"                    Only the"
+msgstr ""
+
+#. module: edi_base
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_send_wizard_form
+msgid "sendable message(s) will be queued."
+msgstr ""
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/wizards/edi_message_send_wizard.py:0
+msgid "state '%s'"
+msgstr ""

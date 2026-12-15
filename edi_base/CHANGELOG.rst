@@ -5,86 +5,182 @@ Changelog
 All notable changes to **edi_base** are documented here.
 Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Changelog.
 
-[Unreleased]
-------------
-
-Carry-over to 18.0
-~~~~~~~~~~~~~~~~~~
-
-- **The cron send dispatcher, and with it 19.0's cssk-public#6 fix.** 19.0
-  grew ``PROVIDER_DISPATCH_MAP``, ``_cron_send_queued`` and
-  ``data/ir_cron.xml`` so a provider can be sent by cron instead of by a job
-  runner, and then fixed that loop: it commits each message's outcome
-  (``ir.cron._commit_progress``) and tells the connector through
-  ``edi_cron_send`` not to stamp its failure the job way, because one failed
-  document used to roll the whole run back and re-queue what had already been
-  sent. **None of it applies here yet**: on this series ``edi_base`` depends
-  on ``queue_job`` and every provider is dispatched by a job, where
-  ``_write_outside_job`` is the correct behaviour and nothing rolls a run
-  back. ePošťák's only cron here queries delivery status.
-  Port the two together, and note that 18.0's ``ir.cron`` has
-  ``_notify_progress`` but **no** ``_commit_progress`` and no
-  ``cron_end_time``: the commit-per-item idiom is
-  ``auto_commit = not getattr(threading.current_thread(), "testing", False)``
-  plus ``_notify_progress(done=…, remaining=…)``, as
-  ``base/models/res_users_deletion.py`` does it. There is no time budget to
-  honour, so the "stop when the budget is spent" half has no counterpart.
-  19.0's ``edi_base_peppol`` migration-test flush fix (``4515f66b``) belongs
-  to the same tranche — the test file it fixes is not on this branch.
-
-[18.0.1.5.2] — 2026-11-09
--------------------------
+[18.0.1.10.0] — 2026-12-02
+--------------------------
 
 Fixed
 ~~~~~
 
-- EDI messages are confined to the user's companies; one with no company stays visible to all. Ported from 19.0.
-
-[18.0.1.5.1] — 2026-10-24
--------------------------
-
-Fixed
-~~~~~
-
-- **Two suppliers' invoices with the same number: one of them was deleted**
-  (cssk-public#8). A Peppol ``message_id`` is the sender's own invoice
-  number, so ``2026001`` from two suppliers is two documents; the inbound
-  poll keyed duplicates on that number alone, and a match is not merely
-  skipped but **acknowledged**, which removes the package from the provider's
-  mailbox. The decision moved to ``_inbound_duplicate_domain``, a seam each
-  document family widens (``edi_base_peppol`` adds the kind, the sender and
-  the receiver).
-- **``UNIQUE(message_id, direction)`` is gone**, with a migration that drops
-  it. 19.0 never created the index — ``_sql_constraints`` is not read there —
-  which is why the fix landed on that branch without touching the schema.
-  Here the index was live and refused the second supplier's invoice outright,
-  so the dedup fix alone would have turned a skipped document into a failed
-  poll. Do not reinstate it.
+- **An upgrade no longer switches the send cron back on.** ``EDI: send queued
+  messages`` was loaded outside ``noupdate``, so every ``-u edi_base`` wrote
+  ``active = True`` over a cron switched off to stop sending. It is now
+  ``noupdate``; the pre-migration marks the existing record ``noupdate`` too,
+  because Odoo never updates that flag from the XML for a record that already
+  exists.
 
 Added
 ~~~~~
 
-- ``_dispatch_ack(connector, raw_id)``, 19.0's seam for acknowledging an
-  inbound document, with the same name and signature. Behaviour is unchanged
-  here (always through a job): it exists so the ack is one overridable place
-  rather than two call sites, which is also what makes the dedup testable.
+- ``edi.connector.mixin._edi_preflight_send()``: the send cron asks each
+  connector once per run and company, outside any savepoint and before it
+  claims a message, whether it may send at all. A refusal leaves every
+  message ``queued`` with the reason in *Error Details*, and what the
+  connector recorded (an activity) is committed. Default: no check.
+- ``SendOutcomeUnknownError`` (``edi_base.exceptions``): a connector raises it
+  when a request went out without a definite answer. The send cron makes the
+  message an error that keeps ``send_started_at``, the same way as a send cut
+  off mid-way (``_fail_stale_sending``, now via ``_set_outcome_unknown``), and
+  never retries it by itself.
+- **Send again only after a confirmation** (finding I21). *Send* on an EDI
+  message, alone or in bulk, used to re-queue a message in error even when
+  it had ``send_started_at`` (outcome unknown) or a
+  ``provider_interchange_id`` (the access point had taken it). Such a message
+  now opens the send wizard, which lists it and requires *I checked in the
+  provider's portal that these documents were not received*; the message's
+  chatter records who confirmed and when. ``_enqueue_send`` refuses such a
+  message without the confirmation (context ``edi_resend_confirmed``), so the
+  invoice's re-send path cannot skip it either.
+- **Inbound deduplication per document family** (finding I9).
+  ``UNIQUE(message_id, direction)`` is gone (the pre-migration drops it and its
+  ``ir.model.constraint`` row): a Peppol ``message_id`` is the sender's invoice
+  number, and the second supplier's invoice with the same number could not be
+  stored. The poll now asks ``_inbound_duplicate_domain`` (widened by
+  ``edi_base_peppol``), skips a package whose provider id
+  (``provider_interchange_id``) is already stored, and, where
+  ``_inbound_keep_duplicate`` says so, stores a duplicate as an error that
+  names the original instead of logging it away.
+- Slovak translation of the new texts (``i18n/sk.po``).
+- ``data/neutralize.sql``: ``odoo-bin neutralize`` switches the send cron off
+  and puts outbound messages that were ``ready``, ``queued`` or ``sending``
+  back to ``draft``, so a copy of production sends nothing it inherited.
 
-[18.0.1.5.0] — 2026-08-23
+[18.0.1.9.0] — 2026-11-24
+-------------------------
+
+Fixed
+~~~~~
+
+- **The send cron no longer sends documents twice after a crash.** It used to
+  send up to 100 queued messages in one transaction: a worker killed or timed
+  out half-way rolled all of them back to ``queued``, and the next run sent the
+  ones that had already left a second time. Each message is now committed as
+  the new state ``sending`` before it leaves and with its outcome right after.
+- A message left ``sending`` for more than 15 minutes (the run died during that
+  very send) becomes an error that says the outcome is unknown and to check the
+  provider's portal before sending again. It is never re-queued by itself, and
+  keeps the new field ``send_started_at`` so the invoice stays locked.
+
+[19.0.1.8.0] — 2026-09-29
 -------------------------
 
 Changed
 ~~~~~~~
 
-- Back-ported from the 19.0 branch (``odoo-modules-playground``).
-- **19 → 18 delta:** ``models/res_partner.py`` imported the core class as
-  ``ResPartner``. Odoo 19 renamed the core model classes to match their model
-  names (``Partner`` → ``ResPartner``); on 18.0 the class is still ``Partner``,
-  and the 19.0 name fails at *import* time with a bare ``ImportError`` that
-  aborts the whole registry load. Now imports ``Partner``.
-- ``_sql_constraints`` is kept as-is: it is native on 18.0 (19.0 only warns
-  about it in favour of ``models.Constraint``).
-- ``<chatter/>`` is kept as-is — it is valid on 18.0, not a 19.0-only element.
+- **A message belongs to its company, and is sent and processed as it.** A new
+  message without a company takes the company of the document it links to (not
+  the user's current company). Outbound sends run with the connector in the
+  message's company, and inbound processing and reprocessing run in the
+  message's company, which a provider may have routed away from the polling
+  company. So a connector can take credentials and the sender's identity from
+  ``env.company`` in a database with several companies.
+- An inbound stub a provider parks (state ``error`` at creation, e.g. a
+  receiver it cannot route) is stored and acknowledged but not processed.
 
+[19.0.1.7.1] — 2026-09-28
+-------------------------
+
+Fixed
+~~~~~
+
+- **EDI orders failed with** ``'res.partner' object has no attribute
+  'product_edi_code_priority'``. 1.7.0 removed the field on the premise that
+  nothing read it; ``_resolve_product`` did, on every inbound line. The
+  lookup order is now fixed at the one every partner carried — the field's
+  default, ``barcode__supplier_code__default_code``: barcode, then the
+  sender's ``product.supplierinfo`` code, then ``default_code``. The 1.7.0
+  note below that "no module in the family ever read it" was wrong; the
+  column is gone either way, so there is nothing to migrate.
+
+[19.0.1.7.0] — 2026-09-24
+-------------------------
+
+Changed
+~~~~~~~
+
+- **The inbound document creators left this module.**
+  ``_create_vendor_bill_from_parsed``, ``_update_po_lines_from_parsed``,
+  ``_create_standalone_picking`` and ``_update_picking_from_parsed`` — with
+  the no-op hooks ``_hook_post_create_vendor_bill``,
+  ``_hook_post_update_po_lines`` and ``_hook_post_update_picking`` — are now
+  in ``edi_base_purchase``, where their only callers already were. The block
+  was already referencing ``edi_base_purchase.activity_desadv_unmatched``,
+  so it had assumed that layering for some time.
+  ``_hook_post_create_sale_order`` moved to ``edi_base_sale``. Product
+  resolution stays here: the purchase-side creators call it as well, and
+  ``product`` arrives with ``account``.
+- **The GS1 party layer left this module** for the new ``edi_base_gs1``:
+  ``res.partner.edi_communication_partner_id``,
+  ``res.partner.edi_desadv_sscc_mode``, ``stock.warehouse.edi_gln``,
+  ``_edi_envelope_partner()`` and ``_edi_use_sscc_desadv()``.
+- **Dropped the ``stock`` and ``uom_unece`` dependencies.** Both were used
+  only by what moved. A Peppol-only install no longer pulls in the Inventory
+  app, and the ePošťák chain now depends on nothing outside Odoo core.
+
+Removed
+~~~~~~~
+
+- ``res.partner.product_edi_code_priority``. No module in the family ever
+  read it. Odoo removes the ``ir.model.fields`` row and **drops the column**
+  — verified on a test upgrade, where an earlier note here claiming the
+  column survives turned out to be wrong. Nothing read the values, so
+  nothing is lost, but this is what proves the hand-over below is not
+  ceremonial: the same cleanup would have taken the three moved columns.
+
+Migration
+~~~~~~~~~
+
+- ``migrations/19.0.1.7.0/pre-migrate.py`` hands the three moved field
+  definitions to ``edi_base_gs1`` and schedules that module for install
+  where ``edi_editel_base``, ``edi_grit_base`` or ``edi_base_purchase`` is
+  present. **Upgrade with ``-u edi_base`` (or ``-u all``).**
+- Tested on a database mirroring a customer's installed set (one partner
+  with a communication endpoint, four with SSCC mode, one warehouse GLN):
+  the migration reassigns the three definitions, ``edi_base_gs1`` installs
+  in the same run, and all three values survive.
+- **Upgrading only a provider module fails loudly, and that is fine.**
+  ``-u edi_editel_base`` alone leaves this module's view in the database
+  still referencing ``product_edi_code_priority``, which the new code no
+  longer defines, so view validation raises and the whole registry load is
+  rolled back. Nothing is written and no data is touched — the database is
+  exactly as it was, and the fix is to run the upgrade properly.
+
+[19.0.1.6.0] — 2026-08-28
+-------------------------
+
+- **Add ``edi.message._post_dispatch_trace()``**, called from ``_enqueue_send``
+  — the single funnel every outbound dispatch goes through — so the business
+  document gets a chatter line when the message is actually handed to the
+  queue. Until now the only chatter came from the provider's
+  ``_*_emit_invoic`` at *generation* time, so a document generated with
+  auto-send off and dispatched later from the EDI message form left no trace
+  on the invoice at all: the send was visible only on ``edi.message`` and
+  ``queue.job``. ORDRSP and DESADV emit paths posted nothing whatsoever.
+
+  *Found in production*: after regenerating an INVOIC, an invoice carried two
+  "INVOIC sent via Editel EDI" chatter lines 90 seconds apart, for a document
+  that had gone out exactly once. Reading the chatter, it was indistinguishable
+  from a double send; only ``queue.job`` showed the truth.
+
+- **Add ``edi.message._edi_related_documents()``** — the hook
+  ``_post_dispatch_trace`` resolves its targets through. ``edi_base`` owns no
+  document links (they live in ``edi_base_sale`` / ``edi_base_purchase``), so
+  the default returns an empty list and each satellite appends its own anchor.
+
+  Nothing in ``_post_dispatch_trace`` may raise: ``with_delay()`` has already
+  created the ``queue.job`` row in the same transaction, so an escaping
+  exception rolls the dispatch back and the document is silently never sent.
+  The ``_edi_related_documents()`` call is therefore *inside* the guard, not
+  outside it, and posts are deduplicated by ``(model, id)``.
 
 [19.0.1.5.0] — 2026-08-22
 -------------------------
@@ -138,7 +234,7 @@ Changed
   interchange is left unacknowledged (re-fetched next poll) — no
   ack-without-persist data loss. **EDIFACT is unchanged** (hook stays
   ``False`` → original savepoint path). *Live-validated* against Editel eXite;
-  code-reviewed.
+  reviewed via GPT-5.3-codex.
 
 [19.0.1.3.0] — 2026-07-08
 -------------------------
