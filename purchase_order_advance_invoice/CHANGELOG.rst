@@ -8,9 +8,15 @@ Versioning follows the Odoo manifest (``18.0.x.y.z``); format follows Keep a Cha
 [Unreleased]
 ------------
 
+[18.0.1.3.1] — 2026-12-15
+-------------------------
+
 Fixed
 ~~~~~
 
+- The deduction of an advance whose VAT is included in the price is for its full
+  amount.
+- A tax document or bill reset to draft keeps the rounding cent.
 - The *advance purchase journal* picker in Settings listed every journal: Odoo
   drops a string domain when it copies a field into a related one.
 

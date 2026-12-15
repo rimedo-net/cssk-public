@@ -104,3 +104,40 @@ class TestAdvanceRounding(AdvanceInvoiceCommon):
         self.assertAlmostEqual(order.amount_total, 1230.0, places=2)
         _advance, document = self._documented(order, 615.0)
         self.assertAlmostEqual(document.amount_untaxed, 500.0, places=2)
+        invoice = order._create_invoices(final=True)
+        self.assertAlmostEqual(invoice.amount_untaxed, 500.0, places=2)
+        self.assertAlmostEqual(invoice.amount_total, 615.0, places=2)
+
+    def test_tax_included_in_the_price_to_the_cent(self):
+        order = self._order_of((1230.0, self.tax_23_included), (119.0, self.tax_19))
+        _advance, document = self._documented(order, 510.0)
+        invoice = order._create_invoices(final=True)
+        self.assertAlmostEqual(invoice.amount_total, order.amount_total - 510.0, places=2)
+        self.assertAlmostEqual(
+            invoice.amount_tax, order.amount_tax - document.amount_tax, places=2)
+
+    def test_price_of_included_and_added_taxes(self):
+        advance = self._order_of((100.0, self.tax_23))
+        taxes = self.tax_23_included | self.tax_19
+        price = advance._advance_deduction_price(taxes, 100.0)
+        details = taxes.compute_all(price, currency=advance.currency_id)
+        self.assertAlmostEqual(details["total_excluded"], 100.0, places=2)
+        self.assertAlmostEqual(details["total_included"], 142.0, places=2)
+
+    def test_the_cent_survives_a_reset_to_draft(self):
+        order = self._order_of((1000.0, self.tax_23))
+        advance, document = self._documented(order, 510.0)
+        document.button_draft()
+        self.assertAlmostEqual(document.amount_total, 510.0, places=2)
+        document.action_post()
+        self.assertAlmostEqual(document.amount_total, 510.0, places=2)
+        self.assertAlmostEqual(document.amount_tax, 95.37, places=2)
+        self.assertAlmostEqual(sum(document.line_ids.mapped("balance")), 0.0)
+        self.assertEqual(advance.advance_invoice_accounting_status, "accounted")
+        invoice = order._create_invoices(final=True)
+        invoice.action_post()
+        invoice.button_draft()
+        self.assertAlmostEqual(invoice.amount_total, 720.0, places=2)
+        invoice.action_post()
+        self.assertAlmostEqual(invoice.amount_total, 720.0, places=2)
+        self.assertAlmostEqual(invoice.amount_tax, 230.0 - 95.37, places=2)

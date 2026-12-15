@@ -54,6 +54,8 @@ Changed
 - A structured payment reference (``/VS2026000101/SS/KS0308``) gives its variable
   symbol, not all its digits glued together.
   A symbol of zeros only (``/VS0/SS1/KS``) counts as none.
+  A free text without a ``VS`` mark gives all its digits, the last 10 of them:
+  ``2026000101/0308`` gives ``0001010308``. The variable symbol is a number only.
 - Switching the document type no longer recomputes the symbol, and a duplicate
   derives its own.
 

@@ -1040,6 +1040,9 @@ class SaleOrder(models.Model):
           without VAT and without an account (the product's own), so the final
           invoice charges the VAT on that part itself.
 
+        ``amount`` is the unit price of the deduction line: at taxes included
+        in the price that includes them, see ``_advance_deduction_price``.
+
         An advance received only in part is deducted only for that part; one
         with nothing received is not deducted at all. Without a received-
         advance account configured, everything received is deducted gross.
@@ -1049,7 +1052,11 @@ class SaleOrder(models.Model):
         net_account = self._get_advance_invoice_net_account()
         groups = self._advance_documented_tax_groups() if net_account else []
         components = [
-            {"taxes": taxes, "amount": net, "account": net_account}
+            {
+                "taxes": taxes,
+                "amount": self._advance_deduction_price(taxes, net),
+                "account": net_account,
+            }
             for taxes, net, _gross in groups
         ]
         documented = sum(gross for _taxes, _net, gross in groups)
@@ -1061,6 +1068,19 @@ class SaleOrder(models.Model):
                 "account": False,
             })
         return components
+
+    def _advance_deduction_price(self, taxes, net):
+        """The unit price that gives ``net`` at ``taxes``: with the taxes that
+        are included in the price, without the others."""
+        self.ensure_one()
+        taxes = taxes.flatten_taxes_hierarchy()
+        included = taxes.filtered("price_include")
+        if not included:
+            return net
+        details = taxes.with_context(force_price_include=False).compute_all(
+            net, currency=self.currency_id)
+        return net + sum(
+            tax["amount"] for tax in details["taxes"] if tax["id"] in included.ids)
 
     def _split_advance_deduction_lines(self, invoice_vals_list):
         """Fan a deduction line out into one line per part of the advance.

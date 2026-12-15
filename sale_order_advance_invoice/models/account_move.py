@@ -47,15 +47,21 @@ class AccountMove(models.Model):
         compute="_compute_is_advance_invoice_tax_document",
     )
 
-    @api.depends("move_type", "invoice_line_ids.sale_line_ids.order_id.is_advance_invoice")
+    @api.depends(
+        "move_type",
+        "invoice_line_ids.quantity",
+        "invoice_line_ids.sale_line_ids.order_id.is_advance_invoice",
+    )
     def _compute_is_advance_invoice_tax_document(self):
+        """A final invoice that deducts a standalone advance is linked to the
+        same order lines, with a negative quantity: it is no tax document."""
         for move in self:
-            if move.move_type != "out_invoice":
-                move.is_advance_invoice_tax_document = False
-                continue
-            move.is_advance_invoice_tax_document = bool(
-                move.invoice_line_ids.sale_line_ids.order_id.filtered(
-                    lambda o: o.is_advance_invoice
+            move.is_advance_invoice_tax_document = (
+                move.move_type == "out_invoice"
+                and any(
+                    line.quantity > 0
+                    and any(line.sale_line_ids.order_id.mapped("is_advance_invoice"))
+                    for line in move.invoice_line_ids
                 )
             )
 
@@ -302,8 +308,49 @@ class AccountMove(models.Model):
         self._reconcile_advance_clearing_lines()
         return res
 
+    def _advance_taxes(self):
+        """The VAT of this document and the totals of its lines, to the cent."""
+        self.ensure_one()
+        return (
+            {line: line.price_total for line in self.invoice_line_ids
+             if line.display_type == "product"},
+            # The supply and the deduction have a tax line each at one tax.
+            [(line.tax_repartition_line_id, line.amount_currency, line.balance)
+             for line in self.line_ids.filtered("tax_repartition_line_id").sorted("id")],
+        )
+
+    def _advance_restore_taxes(self, taxes):
+        """Put back the VAT read by ``_advance_taxes``: a reset to draft computes
+        it again and loses the rounding cent."""
+        self.ensure_one()
+        totals, amounts = taxes
+        tax_lines = self.line_ids.filtered("tax_repartition_line_id").sorted("id")
+        if (self.state != "draft"
+                or [line.tax_repartition_line_id for line in tax_lines]
+                != [amount[0] for amount in amounts]):
+            return
+        commands = [
+            Command.update(line.id, {"price_total": total})
+            for line, total in totals.items()
+            if self.currency_id.compare_amounts(line.price_total, total)
+        ]
+        for line, (_repartition, amount, balance) in zip(tax_lines, amounts):
+            if (self.currency_id.compare_amounts(line.amount_currency, amount)
+                    or self.company_currency_id.compare_amounts(line.balance, balance)):
+                commands.append(Command.update(
+                    line.id, {"amount_currency": amount, "balance": balance}))
+        if commands:
+            self.write({"line_ids": commands})
+
     def button_draft(self):
+        taxes = {
+            move: move._advance_taxes() for move in self
+            if move.move_type == "out_invoice"
+            and move.invoice_line_ids._advance_deducted_orders()
+        }
         res = super().button_draft()
+        for move, values in taxes.items():
+            move._advance_restore_taxes(values)
         self._sync_advance_tracking_for_sale_orders()
         return res
 

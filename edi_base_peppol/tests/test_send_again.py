@@ -77,6 +77,12 @@ class TestSendAgain(AccountTestInvoicingCommon):
         self.assertNotIn("error", data[invoice])
         self.assertEqual(len(self._out(invoice)), 1)
 
+    def test_the_button_works_for_an_edi_user(self):
+        self.biller.groups_id += self.env.ref("edi_base.group_edi_user")
+        invoice = self.init_invoice("out_invoice", amounts=[100], post=True)
+        invoice.with_user(self.biller).action_peppol_send()
+        self.assertEqual(self._out(invoice).state, "queued")
+
     def test_a_refused_invoice_goes_out_corrected(self):
         invoice, message = self._refused()
         invoice.action_peppol_send()

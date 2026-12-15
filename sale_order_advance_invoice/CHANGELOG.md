@@ -1,5 +1,14 @@
 # Changelog — sale_order_advance_invoice
 
+## 18.0.2.9.1
+
+### Fixed
+- A final invoice that deducts a standalone advance is no longer taken for a tax
+  document: it prints as an invoice again, with its due date and payment details.
+- The deduction of an advance whose VAT is included in the price is for its full
+  amount.
+- A tax document or final invoice reset to draft keeps the rounding cent.
+
 ## 18.0.2.9.0
 
 ### Changed

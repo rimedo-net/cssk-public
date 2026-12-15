@@ -506,7 +506,10 @@ class AccountMove(models.Model):
                         move.display_name,
                     )
                 )
-            move._peppol_emit(queue_send=True)
+            # The button is there for EDI users, who may only read messages:
+            # whoever may write the invoice may send it.
+            move.check_access("write")
+            move.sudo()._peppol_emit(queue_send=True)
 
     def action_peppol_smp_check(self):
         """Invoice button: check the customer on the Peppol network.

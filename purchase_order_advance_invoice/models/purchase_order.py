@@ -267,6 +267,18 @@ class PurchaseOrder(models.Model):
         self.ensure_one()
         return self.amount_paid - self._advance_deducted_amount_now()
 
+    def _advance_deduction_price(self, line):
+        """The unit price that gives the net of a tax document line at its
+        taxes: with those included in the price, without the others."""
+        taxes = line.tax_ids.flatten_taxes_hierarchy()
+        included = taxes.filtered("price_include")
+        if not included:
+            return line.price_subtotal
+        details = taxes.with_context(force_price_include=False).compute_all(
+            line.price_subtotal, currency=line.currency_id)
+        return line.price_subtotal + sum(
+            tax["amount"] for tax in details["taxes"] if tax["id"] in included.ids)
+
     def _prepare_advance_deduction_line_vals(self, move):
         """Deduction lines for this (paid) advance on the vendor bill
         ``move``, for what is still left to deduct:
@@ -304,7 +316,8 @@ class PurchaseOrder(models.Model):
                 vals_list.append({
                     "name": "%s — %s" % (label, line.name or ""),
                     "quantity": 1.0,
-                    "price_unit": -currency.round(line.price_subtotal * ratio),
+                    "price_unit": -currency.round(
+                        self._advance_deduction_price(line) * ratio),
                     "account_id": line.account_id.id,
                     "tax_ids": [(6, 0, line.tax_ids.ids)],
                     "advance_deduction_order_id": self.id,

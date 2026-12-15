@@ -8,6 +8,14 @@ Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Cha
 [Unreleased]
 ------------
 
+[18.0.1.8.2] — 2026-12-15
+-------------------------
+
+Fixed
+~~~~~
+
+- *Send via Peppol* works for an EDI User, who may only read EDI messages.
+
 [18.0.1.8.1] — 2026-12-15
 -------------------------
 

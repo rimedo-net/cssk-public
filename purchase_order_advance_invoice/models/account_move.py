@@ -137,6 +137,52 @@ class AccountMove(models.Model):
             if pay_lines:
                 (doc_lines | pay_lines).reconcile()
 
+    def _purchase_advance_taxes(self):
+        """The VAT of this document and the totals of its lines, to the cent."""
+        self.ensure_one()
+        return (
+            {line: line.price_total for line in self.invoice_line_ids
+             if line.display_type == "product"},
+            # The supply and the deduction have a tax line each at one tax.
+            [(line.tax_repartition_line_id, line.amount_currency, line.balance)
+             for line in self.line_ids.filtered("tax_repartition_line_id").sorted("id")],
+        )
+
+    def _purchase_advance_restore_taxes(self, taxes):
+        """Put back the VAT read by ``_purchase_advance_taxes``: a reset to draft computes
+        it again and loses the rounding cent."""
+        self.ensure_one()
+        totals, amounts = taxes
+        tax_lines = self.line_ids.filtered("tax_repartition_line_id").sorted("id")
+        if (self.state != "draft"
+                or [line.tax_repartition_line_id for line in tax_lines]
+                != [amount[0] for amount in amounts]):
+            return
+        commands = [
+            Command.update(line.id, {"price_total": total})
+            for line, total in totals.items()
+            if self.currency_id.compare_amounts(line.price_total, total)
+        ]
+        for line, (_repartition, amount, balance) in zip(tax_lines, amounts):
+            if (self.currency_id.compare_amounts(line.amount_currency, amount)
+                    or self.company_currency_id.compare_amounts(line.balance, balance)):
+                commands.append(Command.update(
+                    line.id, {"amount_currency": amount, "balance": balance}))
+        if commands:
+            self.write({"line_ids": commands})
+
+    def button_draft(self):
+        taxes = {
+            move: move._purchase_advance_taxes() for move in self
+            if move.move_type == "in_invoice"
+            and (move.advance_purchase_order_id
+                 or move.invoice_line_ids.advance_deduction_order_id)
+        }
+        result = super().button_draft()
+        for move, values in taxes.items():
+            move._purchase_advance_restore_taxes(values)
+        return result
+
     def action_post(self):
         result = super().action_post()
         self._reconcile_purchase_advance_clearing_lines()

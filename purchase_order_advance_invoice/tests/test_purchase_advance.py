@@ -371,6 +371,17 @@ class TestPurchaseAdvance(AccountTestInvoicingCommon):
         self.assertAlmostEqual(bill.amount_total, 720.0, places=2)
         self.assertAlmostEqual(advance._advance_remaining_to_deduct(), 0.0, places=2)
 
+        bill.action_post()
+        for move in (document, bill):
+            move.button_draft()
+        self.assertAlmostEqual(document.amount_total, 510.0, places=2)
+        self.assertAlmostEqual(bill.amount_total, 720.0, places=2)
+        document.action_post()
+        self.assertAlmostEqual(document.amount_total, 510.0, places=2)
+        self.assertAlmostEqual(document.amount_tax, 95.37, places=2)
+        self.assertAlmostEqual(sum(document.line_ids.mapped("balance")), 0.0)
+        self.assertEqual(advance.advance_invoice_accounting_status, "accounted")
+
     def test_tax_doc_with_tax_included_in_the_price(self):
         tax = self._tax_23(price_include_override="tax_included")
         advance = self._advance_taxed(1230.0, tax)
@@ -379,6 +390,14 @@ class TestPurchaseAdvance(AccountTestInvoicingCommon):
         document = self._register_tax_doc(advance)
         self.assertAlmostEqual(document.amount_untaxed, 500.0, places=2)
         self.assertAlmostEqual(document.amount_total, 615.0, places=2)
+        document.action_post()
+        bill = self._bill()
+        bill.invoice_line_ids.write({
+            "tax_ids": [Command.set(tax.ids)], "price_unit": 1230.0})
+        self._link(bill, advance)
+        self.assertAlmostEqual(bill.amount_untaxed, 500.0, places=2)
+        self.assertAlmostEqual(bill.amount_total, 615.0, places=2)
+        self.assertAlmostEqual(advance._advance_remaining_to_deduct(), 0.0, places=2)
 
     def test_parent_po_auto_deduction(self):
         parent = self.env["purchase.order"].create({

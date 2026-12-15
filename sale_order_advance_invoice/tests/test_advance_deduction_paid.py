@@ -173,6 +173,10 @@ class TestAdvanceDeductionPaid(AdvanceInvoiceCommon):
         self.assertEqual(
             deductions.account_id, self.env.company.advance_tax_doc_account_id,
         )
+        # linked to the advance, yet an invoice and not its tax document
+        self.assertFalse(move.is_advance_invoice_tax_document)
+        self.assertTrue(
+            (advance.invoice_ids - move).is_advance_invoice_tax_document)
 
     def test_a_draft_tax_document_is_not_a_tax_document(self):
         self._configure_advance_accounts()
