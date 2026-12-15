@@ -9,6 +9,21 @@ _logger = logging.getLogger(__name__)
 class AccountMove(models.Model):
     _inherit = "account.move"
 
+    cssk_footprint_available = fields.Boolean(
+        compute="_compute_cssk_footprint_available",
+        help="A statutory-report module extends _cssk_statutory_footprint, so "
+        "the footprint can list something.",
+    )
+
+    def _compute_cssk_footprint_available(self):
+        # Core only declares the hook (it returns []); the rows come from the
+        # report modules (VAT return, KV/KH, EC summary, FS, income tax,
+        # Intrastat). An installation with none of them has nothing to list: the
+        # button opened an empty window on every posted document.
+        available = self.env["account.move.line"]._cssk_footprint_has_contributor()
+        for move in self:
+            move.cssk_footprint_available = available
+
     cssk_vat_deduction_date = fields.Date(
         string="VAT period declared",
         copy=False,

@@ -5,7 +5,7 @@ CZ/SK Localization — Shared Core
 Country-neutral foundation for the Czech & Slovak statutory localization
 (``l10n_cssk_*`` / ``l10n_sk_*`` / ``l10n_cz_*``).
 
-Depends on **Odoo core only** (``account`` + ``mail``) — no ``account_reports``,
+Depends on **Odoo core only** (``account`` + ``mail`` + ``base_vat``) — no ``account_reports``,
 no OCA report engine — so it installs on Community and Enterprise, 18.0 and 19.0.
 
 Provides

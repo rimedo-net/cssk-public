@@ -28,6 +28,18 @@ Fixed
   country: Odoo drops a string domain when it copies a field into a related
   one.
 
+[18.0.1.18.0] — 2026-12-15
+--------------------------
+
+Fixed
+~~~~~
+
+- Adding a person under a company no longer fails on the company's IČ DPH. The
+  number copied onto the contact is not checked again; the company itself still
+  is. The module now depends on ``base_vat``.
+- The *Statutory footprint* button shows only when an installed report module can
+  fill it.
+
 [18.0.1.17.1] — 2026-11-18
 --------------------------
 
