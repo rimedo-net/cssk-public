@@ -67,9 +67,11 @@ Info* tab.
   The constant symbol comes from the company default.
 - **Customer credit note.** Its own number, or the original invoice's symbol,
   as set above.
-- **Vendor bill.** The variable symbol is taken from the digits of the
-  *Bill Reference* — normally the supplier's invoice number, which is also the
-  VS they expect. If the supplier asks for a different VS, overwrite it.
+- **Vendor bill.** An empty variable symbol is filled from the *Payment
+  Reference*, and when there is no VS in it, from the digits of the *Bill
+  Reference* — normally the supplier's invoice number. A filled VS no longer
+  changes by itself, even if you edit the references later. If the supplier asks
+  for a different VS, overwrite it.
 
 Every field stays editable. Anything other than digits, or a value longer than
 10 / 4 / 10 digits, is refused when you save.

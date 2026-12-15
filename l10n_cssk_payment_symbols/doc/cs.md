@@ -70,9 +70,10 @@ faktuře a dobropisu odběrateli na kartě *Další informace*.
   symbol se převezme z výchozí hodnoty společnosti.
 - **Dobropis odběrateli.** Vlastní číslo, nebo symbol původní faktury, podle
   nastavení výše.
-- **Přijatá faktura.** Variabilní symbol se vezme z číslic pole *Reference
-  faktury* — obvykle číslo faktury dodavatele, které je zároveň VS, jenž
-  očekává. Pokud dodavatel žádá jiný VS, přepište ho.
+- **Přijatá faktura.** Prázdný variabilní symbol se doplní z pole
+  *Reference platby*, a pokud v ní VS není, z číslic pole *Reference faktury* —
+  obvykle číslo faktury dodavatele. Vyplněný VS se už sám nezmění, ani když
+  reference upravíte později. Pokud dodavatel žádá jiný VS, přepište ho.
 
 Všechna pole lze upravit. Hodnotu, která není jen z číslic nebo je delší než
 10 / 4 / 10 číslic, Odoo při uložení odmítne.

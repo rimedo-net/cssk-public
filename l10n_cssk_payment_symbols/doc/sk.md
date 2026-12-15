@@ -64,9 +64,10 @@ formulára, na faktúre a dobropise odberateľovi na karte *Ďalšie info*.
   Konštantný symbol sa prevezme z predvolenej hodnoty spoločnosti.
 - **Dobropis odberateľovi.** Vlastné číslo alebo symbol pôvodnej faktúry,
   podľa nastavenia vyššie.
-- **Dodávateľská faktúra.** Variabilný symbol sa vezme z číslic poľa
-  *Referencia faktúry* — zvyčajne číslo faktúry dodávateľa, ktoré je zároveň
-  VS, ktorý očakáva. Ak dodávateľ žiada iný VS, prepíšte ho.
+- **Dodávateľská faktúra.** Prázdny variabilný symbol sa doplní z poľa
+  *Referencia platby*, a keď v nej VS nie je, z číslic poľa *Referencia
+  faktúry* — zvyčajne číslo faktúry dodávateľa. Vyplnený VS sa už sám nezmení,
+  ani keď referencie upravíte neskôr. Ak dodávateľ žiada iný VS, prepíšte ho.
 
 Všetky polia sa dajú upraviť. Hodnotu, ktorá nie je len z číslic alebo je
 dlhšia ako 10 / 4 / 10 číslic, Odoo pri uložení odmietne.
