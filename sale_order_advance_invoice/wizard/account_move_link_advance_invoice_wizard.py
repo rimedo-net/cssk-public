@@ -143,6 +143,7 @@ class AccountMoveLinkAdvanceInvoiceWizard(models.TransientModel):
             raise UserError(_("No eligible advance invoices were found to link."))
 
         move.write({"invoice_line_ids": lines_to_add})
+        move._advance_fit_deductions()
 
         return {
             "type": "ir.actions.client",

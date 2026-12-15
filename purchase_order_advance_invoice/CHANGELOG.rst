@@ -26,6 +26,13 @@ Changed
 - The standard RFQ and Purchase Orders lists no longer show received advance
   invoices; they have their own menu. Locked orders stay listed.
 
+Fixed
+~~~~~
+
+- The tax document is for exactly the amount entered: a rounding cent goes to the
+  VAT, and the final bill gives the same VAT back.
+- A price with the tax included no longer makes the tax document too low.
+
 [18.0.1.0.1] — 2026-07-18
 -------------------------
 

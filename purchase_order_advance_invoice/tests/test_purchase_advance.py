@@ -340,6 +340,46 @@ class TestPurchaseAdvance(AccountTestInvoicingCommon):
         self.assertAlmostEqual(
             advance._advance_deducted_amount_now(), advance.amount_paid, places=2)
 
+    def _tax_23(self, **values):
+        return self.env["account.tax"].create({
+            "name": "VAT 23", "amount_type": "percent", "amount": 23.0,
+            "type_tax_use": "purchase", **values,
+        })
+
+    def _advance_taxed(self, price, tax):
+        self.service.supplier_taxes_id = tax
+        advance = self._advance(price=price)
+        self.assertEqual(advance.order_line.taxes_id, tax)
+        return advance
+
+    def test_tax_doc_is_for_the_amount_paid(self):
+        """510.00 at 23 % is 414.63 + 95.36: the cent goes to the VAT."""
+        tax = self._tax_23()
+        advance = self._advance_taxed(1000.0, tax)
+        self._pay(advance, amount=510.0)
+        document = self._register_tax_doc(advance)
+        self.assertAlmostEqual(document.amount_total, 510.0, places=2)
+        self.assertAlmostEqual(document.amount_tax, 95.37, places=2)
+        document.action_post()
+        self.assertEqual(advance.advance_invoice_accounting_status, "accounted")
+
+        bill = self._bill()
+        bill.invoice_line_ids.tax_ids = tax
+        lines = self._link(bill, advance)
+        self.assertEqual(len(lines), 1)
+        self.assertAlmostEqual(bill.amount_tax, 230.0 - 95.37, places=2)
+        self.assertAlmostEqual(bill.amount_total, 720.0, places=2)
+        self.assertAlmostEqual(advance._advance_remaining_to_deduct(), 0.0, places=2)
+
+    def test_tax_doc_with_tax_included_in_the_price(self):
+        tax = self._tax_23(price_include_override="tax_included")
+        advance = self._advance_taxed(1230.0, tax)
+        self.assertAlmostEqual(advance.amount_total, 1230.0, places=2)
+        self._pay(advance, amount=615.0)
+        document = self._register_tax_doc(advance)
+        self.assertAlmostEqual(document.amount_untaxed, 500.0, places=2)
+        self.assertAlmostEqual(document.amount_total, 615.0, places=2)
+
     def test_parent_po_auto_deduction(self):
         parent = self.env["purchase.order"].create({
             "partner_id": self.partner_a.id,

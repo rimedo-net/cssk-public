@@ -12,6 +12,8 @@
   the Czech Republic, the later of 15 days and the month end in Slovakia.
 
 ### Fixed
+- The tax document for a part payment is for exactly the amount paid: a rounding
+  cent goes to the VAT, and the final invoice gives the same VAT back.
 - A user who is not an administrator can register a payment on an advance.
 - The quotation report no longer fails to load on builds where core extended
   the signature condition.

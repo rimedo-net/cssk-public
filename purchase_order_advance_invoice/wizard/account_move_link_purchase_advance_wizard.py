@@ -64,7 +64,5 @@ class AccountMoveLinkPurchaseAdvanceWizard(models.TransientModel):
             raise UserError(
                 _("Advances can only be deducted on a draft vendor bill.")
             )
-        for advance in self.advance_ids:
-            for vals in advance._prepare_advance_deduction_line_vals(move):
-                move.invoice_line_ids = [(0, 0, vals)]
+        move._deduct_purchase_advances(self.advance_ids)
         return {"type": "ir.actions.act_window_close"}

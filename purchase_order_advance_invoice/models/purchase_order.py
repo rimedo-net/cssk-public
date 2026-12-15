@@ -308,6 +308,8 @@ class PurchaseOrder(models.Model):
                     "account_id": line.account_id.id,
                     "tax_ids": [(6, 0, line.tax_ids.ids)],
                     "advance_deduction_order_id": self.id,
+                    # not a field, see account.move._deduct_purchase_advances
+                    "_advance_gross": currency.round(line.price_total * ratio),
                 })
         else:
             documented_left = 0.0
@@ -355,9 +357,7 @@ class PurchaseOrder(models.Model):
             if not bills:
                 continue
             bill = bills[-1]
-            for advance in advances:
-                for vals in advance._prepare_advance_deduction_line_vals(bill):
-                    bill.invoice_line_ids = [(0, 0, vals)]
+            bill._deduct_purchase_advances(advances)
         return result
 
     # ------------------------------------------------------------------

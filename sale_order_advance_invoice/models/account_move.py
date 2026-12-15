@@ -1,4 +1,4 @@
-from odoo import _, api, fields, models
+from odoo import _, api, Command, fields, models
 from odoo.exceptions import UserError
 
 
@@ -15,6 +15,14 @@ class AccountMoveLine(models.Model):
     def _compute_amount_tax(self):
         for line in self:
             line.amount_tax = line.price_total - line.price_subtotal
+
+    def _advance_deducted_orders(self):
+        """The advances these invoice lines deduct: through the tracking line of
+        the final order, or through the line of a standalone advance."""
+        lines = self.sale_line_ids
+        return lines.filtered("is_advance_tracking").advance_source_order_id | (
+            lines.order_id.filtered("is_advance_invoice")
+        )
 
     @api.depends(
         "move_id.invoice_line_ids.price_unit",
@@ -50,6 +58,87 @@ class AccountMove(models.Model):
                     lambda o: o.is_advance_invoice
                 )
             )
+
+    def _advance_add_rounding(self, lines, delta):
+        """Add a rounding difference of ``delta`` to the document.
+
+        A net rounded to the cent times its rate does not always give back the
+        gross it came from: 510.00 at 23 % is 414.63 + 95.36 = 509.99. The
+        missing cent belongs to the VAT, which is where core puts it on a
+        down payment invoice (``sale.advance.payment.inv._create_invoices``).
+
+        :param lines: the product lines the difference comes from
+        :param delta: the amount to add to their ``price_total``, signed as it
+            is there. More than rounding can explain is left alone.
+        """
+        self.ensure_one()
+        currency = self.currency_id
+        if not lines or currency.is_zero(delta):
+            return
+        limit = currency.rounding * 2 * (len(lines) + len(lines.tax_ids))
+        if currency.compare_amounts(abs(delta), limit) > 0:
+            return
+        product_line = max(lines, key=lambda line: abs(line.price_total))
+        tax_lines = self.env["account.move.line"]
+        for line in lines.sorted(lambda line: -abs(line.price_total)):
+            taxes = line.tax_ids.flatten_taxes_hierarchy()
+            candidates = self.line_ids.filtered(
+                lambda l: l.tax_line_id in taxes
+                and l.tax_line_id.amount_type != "fixed"
+            )
+            # Reverse charge books the VAT both ways: it is not in the total.
+            tax_lines = candidates.filtered(
+                lambda l: not currency.is_zero(sum(
+                    candidates.filtered(
+                        lambda c: c.tax_line_id == l.tax_line_id
+                    ).mapped("amount_currency")
+                ))
+            )
+            if tax_lines:
+                product_line = line
+                break
+        if not tax_lines:
+            if not product_line.tax_ids and product_line.quantity:
+                product_line.price_unit += delta / product_line.quantity
+            return
+        tax_line = max(tax_lines, key=lambda line: abs(line.amount_currency))
+        amount = self.direction_sign * delta
+        rate = (
+            product_line.balance / product_line.amount_currency
+            if product_line.amount_currency else 1.0
+        )
+        # The payment term lines follow the total by themselves.
+        self.write({"line_ids": [
+            Command.update(product_line.id, {
+                "price_total": product_line.price_total + delta,
+            }),
+            Command.update(tax_line.id, {
+                "amount_currency": tax_line.amount_currency + amount,
+                "balance": tax_line.balance
+                + self.company_currency_id.round(amount * rate),
+            }),
+        ]})
+
+    def _advance_fit_deductions(self):
+        """Make each deduction give back the gross its tax documents declared.
+
+        The line is the declared net at the declared tax, so its VAT is
+        computed again and can end up a cent away from the declared one.
+        """
+        for move in self:
+            for advance in move.invoice_line_ids._advance_deducted_orders():
+                deductions = move.invoice_line_ids.filtered(
+                    lambda l: l.tax_ids and l.quantity < 0
+                    and l._advance_deducted_orders() == advance
+                )
+                for taxes, net, gross in advance._advance_documented_tax_groups():
+                    line = deductions.filtered(
+                        lambda l: l.tax_ids == taxes
+                        and not move.currency_id.compare_amounts(
+                            l.price_subtotal, -net)
+                    )
+                    if len(line) == 1:
+                        move._advance_add_rounding(line, -gross - line.price_total)
 
     def _advance_currency_rates(self):
         """Rates for the lines of a foreign-currency invoice that deducts advances.

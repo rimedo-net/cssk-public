@@ -1143,7 +1143,10 @@ class SaleOrder(models.Model):
                 for cmd in vals.get('invoice_line_ids', []):
                     if cmd[0] == 0 and cmd[2].get('is_downpayment') and cmd[2].get('quantity', 0) < 0:
                         cmd[2]['quantity'] = abs(cmd[2]['quantity'])
-        return super()._create_account_invoices(invoice_vals_list, final)
+        moves = super()._create_account_invoices(invoice_vals_list, final)
+        if final:
+            moves._advance_fit_deductions()
+        return moves
 
     def _prepare_confirmation_values(self):
         """An advance keeps the date it was issued on.
@@ -1377,6 +1380,10 @@ class SaleOrder(models.Model):
         invoice = self.env['account.move'].with_context(
             allow_advance_invoice_journal_mismatch=True,
         ).create(invoice_vals)
+        invoice._advance_add_rounding(
+            invoice.invoice_line_ids.filtered(lambda l: l.display_type == 'product'),
+            amount_to_invoice - invoice.amount_total,
+        )
 
         # Override the receivable line to use the advance clearing account so the
         # advance payment and this tax document are posted on the same account and

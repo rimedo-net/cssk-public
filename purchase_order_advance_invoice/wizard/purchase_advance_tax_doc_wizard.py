@@ -120,6 +120,9 @@ class PurchaseAdvanceTaxDocWizard(models.TransientModel):
         net_by_taxes = {}
         for line in order_lines:
             base_line = line._prepare_base_line_for_taxes_computation()
+            # The price as typed, also for a tax included in it: the document
+            # line gets the same tax and takes it out again.
+            base_line["special_mode"] = "total_excluded"
             AccountTax._add_tax_details_in_base_line(base_line, company)
             taxes = line.taxes_id.flatten_taxes_hierarchy()
             taxes -= taxes.filtered(lambda tax: tax.amount_type == "fixed")
@@ -165,6 +168,12 @@ class PurchaseAdvanceTaxDocWizard(models.TransientModel):
         if "taxable_supply_date" in self.env["account.move"]._fields:
             move_vals["taxable_supply_date"] = self.taxable_supply_date
         move = self.env["account.move"].create(move_vals)
+        move._purchase_advance_add_rounding(
+            move.invoice_line_ids.filtered(
+                lambda line: line.display_type == "product"
+            ),
+            self.amount - move.amount_total,
+        )
         # The payable leg moves to the reconcilable clearing account so the
         # payment and this tax document net to zero there. The clearing
         # account is payable-type (core enforces payment_term ↔ payable).
