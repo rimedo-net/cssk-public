@@ -188,6 +188,13 @@ class TestPaymentSymbols(AccountTestInvoicingCommon):
             form.payment_reference = "2026000202"
         self.assertEqual(bill.l10n_cssk_variable_symbol, "777")
 
+    def test_form_zero_vs_leaves_room_for_the_bill_reference(self):
+        form = self._bill_form(payment_reference="/VS0/SS1/KS")
+        self.assertFalse(form.l10n_cssk_variable_symbol)
+        form.ref = "FA-42"
+        self.assertEqual(form.l10n_cssk_variable_symbol, "42")
+        self.assertEqual(form.save().l10n_cssk_variable_symbol, "42")
+
     def test_form_vs_typed_first(self):
         form = self._bill_form(l10n_cssk_variable_symbol="777")
         form.ref = "QA-DS-2026-0001"
@@ -203,6 +210,10 @@ class TestPaymentSymbols(AccountTestInvoicingCommon):
             ("KS2026001", "2026001"),
             # no variable symbol in it: the bill reference decides
             ("/VS/SS55510022/KS0308", "42"),
+            # zeros only: no symbol, the bill reference decides
+            ("/VS0/SS1/KS", "42"),
+            ("/VS0000000000/SS0000000000/KS0308", "42"),
+            ("000", "42"),
         ):
             bill = self._invoice(
                 move_type="in_invoice", ref="FA-42", payment_reference=reference
