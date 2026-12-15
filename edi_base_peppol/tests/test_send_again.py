@@ -23,7 +23,9 @@ class TestSendAgain(AccountTestInvoicingCommon):
             "peppol_send_enabled": True, "peppol_scope": "addressable"})
         address = {"peppol_eas": "0245", "peppol_endpoint": "2020000004"}
         cls.env.company.partner_id.write(address)
-        cls.partner_a.write(dict(address, peppol_endpoint="2021111114"))
+        # core's test partner is set to "manual", a choice that wins over the scope
+        cls.partner_a.write(dict(
+            address, peppol_endpoint="2021111114", invoice_sending_method=False))
         cls.biller = new_test_user(
             cls.env, login="again_biller", name="Fakturant",
             groups="base.group_user,account.group_account_invoice",
@@ -46,7 +48,8 @@ class TestSendAgain(AccountTestInvoicingCommon):
         return invoice.sudo().peppol_message_ids.filtered(lambda m: m.direction == "out")
 
     def _refused(self):
-        invoice = self.init_invoice("out_invoice", amounts=[100], post=True)
+        """As an EDI manager: the buttons are theirs."""
+        invoice = self.init_invoice("out_invoice", amounts=[100], post=True).sudo()
         invoice._peppol_emit()
         message = self._out(invoice)
         message.write({
@@ -91,7 +94,7 @@ class TestSendAgain(AccountTestInvoicingCommon):
     def test_an_invoice_in_doubt_can_be_posted_again(self):
         """What may have left is not sent again, but does not block posting."""
         self.env.company.peppol_auto_send = True
-        invoice = self.init_invoice("out_invoice", amounts=[100], post=True)
+        invoice = self.init_invoice("out_invoice", amounts=[100], post=True).sudo()
         message = self._out(invoice)
         message.write({"state": "error", "provider_interchange_id": "78"})
         with self.assertRaises(UserError), self.env.cr.savepoint():

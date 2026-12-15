@@ -81,6 +81,7 @@ class TestLineText(TestUBLCommon):
     def test_rewritten_text_survives_a_later_reference(self):
         """Filling in a reference computes the line texts again."""
         invoice = self._invoice()
+        invoice.button_draft()
         line = self._line(invoice)
         line.name = "Vývoj podľa objednávky 12"
         invoice.ref = "PO-77"
@@ -91,6 +92,7 @@ class TestLineText(TestUBLCommon):
 
     def test_default_text_follows_the_product(self):
         invoice = self._invoice()
+        invoice.button_draft()
         line = self._line(invoice)
         invoice.ref = "PO-77"
         self.assertEqual(line.name, "Hodinová sadzba")
