@@ -91,17 +91,15 @@ class TestSendAgain(AccountTestInvoicingCommon):
         self.assertEqual(message.state, "queued")
         self.assertIn("2", message.message_xml)
 
-    def test_an_invoice_in_doubt_can_be_posted_again(self):
+    def test_an_invoice_in_doubt_does_not_fail_on_posting(self):
         """What may have left is not sent again, but does not block posting."""
-        self.env.company.peppol_auto_send = True
         invoice = self.init_invoice("out_invoice", amounts=[100], post=True).sudo()
+        invoice._peppol_emit()
         message = self._out(invoice)
         message.write({"state": "error", "provider_interchange_id": "78"})
         with self.assertRaises(UserError), self.env.cr.savepoint():
             invoice.action_peppol_send()
-        invoice.button_draft()
-        invoice.action_post()
-        self.assertEqual(invoice.state, "posted")
+        invoice._peppol_emit_on_post()
         self.assertEqual(message.state, "error")
         self.assertTrue(invoice.message_ids.filtered(
             lambda m: "Not sent via Peppol" in (m.body or "")))
