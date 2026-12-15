@@ -36,6 +36,20 @@ Carry-over to 19.0
   a fresh-install convenience. Re-verify the node count against 19.0 core
   rather than assuming the line numbers carry over.
 
+[18.0.1.5.0] — 2026-12-15
+-------------------------
+
+Changed
+~~~~~~~
+
+- **One rule for the variable symbol of a document.** A symbol typed by a user is
+  never replaced (``l10n_cssk_variable_symbol_manual``); clearing it brings the
+  default back. On a vendor document the default comes from the digits of the
+  payment reference, and without any from the digits of the bill reference. A
+  later change of the bill reference leaves a filled symbol alone, a payment
+  reference entered later replaces an automatic one. Switching the document type
+  no longer recomputes the symbol, and a duplicate derives its own.
+
 [18.0.1.4.0] — 2026-10-24
 -------------------------
 
