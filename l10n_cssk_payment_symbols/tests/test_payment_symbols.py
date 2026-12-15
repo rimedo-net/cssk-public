@@ -5,7 +5,7 @@ import json
 
 from odoo import Command, fields
 from odoo.exceptions import ValidationError
-from odoo.tests import tagged
+from odoo.tests import Form, tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
@@ -110,15 +110,36 @@ class TestPaymentSymbols(AccountTestInvoicingCommon):
         bill.ref = "QA-DS-2026-0002"
         self.assertEqual(bill.l10n_cssk_variable_symbol, "2026000101")
 
-    def test_vs_vendor_bill_payment_reference_added_later(self):
+    def test_vs_vendor_bill_payment_reference_fills_only_empty(self):
         bill = self._invoice(move_type="in_invoice", ref="QA-DS-2026-0001")
         self.assertEqual(bill.l10n_cssk_variable_symbol, "20260001")
+        # filled automatically, kept all the same
+        bill.payment_reference = "2026000101"
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "20260001")
+        bill.action_post()
+        bill.payment_reference = "2026000102"
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "20260001")
+
+    def test_vs_vendor_bill_empty_filled_from_later_payment_reference(self):
+        bill = self._invoice(move_type="in_invoice")
+        self.assertFalse(bill.l10n_cssk_variable_symbol)
         bill.payment_reference = "2026000101"
         self.assertEqual(bill.l10n_cssk_variable_symbol, "2026000101")
         self.assertFalse(bill.l10n_cssk_variable_symbol_manual)
-        # nothing to pay with in the new text: the symbol stays
-        bill.payment_reference = "no digits"
+        bill.ref = "QA-DS-2026-0001"
         self.assertEqual(bill.l10n_cssk_variable_symbol, "2026000101")
+
+    def test_vs_of_issued_invoice_ignores_payment_reference(self):
+        """An imported invoice may carry a symbol unlike its number."""
+        invoice = self._invoice()
+        invoice.action_post()
+        self.env.cr.execute(
+            "UPDATE account_move SET l10n_cssk_variable_symbol = '4711' WHERE id = %s",
+            (invoice.id,),
+        )
+        invoice.invalidate_recordset(["l10n_cssk_variable_symbol"])
+        invoice.payment_reference = "2026000101"
+        self.assertEqual(invoice.l10n_cssk_variable_symbol, "4711")
 
     def test_vs_typed_on_vendor_bill_survives_payment_reference(self):
         bill = self._invoice(move_type="in_invoice", ref="QA-DS-2026-0001")
@@ -126,6 +147,67 @@ class TestPaymentSymbols(AccountTestInvoicingCommon):
         bill.payment_reference = "2026000101"
         bill.ref = "QA-DS-2026-0002"
         self.assertEqual(bill.l10n_cssk_variable_symbol, "777")
+
+    def _bill_form(self, **values):
+        form = Form(
+            self.env["account.move"].with_context(default_move_type="in_invoice")
+        )
+        form.partner_id = self.partner_a
+        form.invoice_date = fields.Date.from_string("2026-07-01")
+        for name, value in values.items():
+            setattr(form, name, value)
+        return form
+
+    def test_form_vs_from_ref_is_not_typed(self):
+        """A form sends the computed symbol too; that does not make it typed."""
+        bill = self._bill_form(ref="QA-DS-2026-0001").save()
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "20260001")
+        self.assertFalse(bill.l10n_cssk_variable_symbol_manual)
+        with Form(bill) as form:
+            form.payment_reference = "2026000101"
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "20260001")
+
+    def test_form_payment_reference_fills_empty_vs(self):
+        form = self._bill_form(payment_reference="2026000101")
+        self.assertEqual(form.l10n_cssk_variable_symbol, "2026000101")
+        form.ref = "QA-DS-2026-0001"
+        bill = form.save()
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "2026000101")
+        self.assertFalse(bill.l10n_cssk_variable_symbol_manual)
+
+    def test_form_typed_vs_survives_references_before_saving(self):
+        form = self._bill_form(ref="QA-DS-2026-0001")
+        form.l10n_cssk_variable_symbol = "777"
+        form.payment_reference = "2026000101"
+        self.assertEqual(form.l10n_cssk_variable_symbol, "777")
+        form.ref = "QA-DS-2026-0002"
+        bill = form.save()
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "777")
+        self.assertTrue(bill.l10n_cssk_variable_symbol_manual)
+        with Form(bill) as form:
+            form.payment_reference = "2026000202"
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "777")
+
+    def test_form_vs_typed_first(self):
+        form = self._bill_form(l10n_cssk_variable_symbol="777")
+        form.ref = "QA-DS-2026-0001"
+        form.payment_reference = "2026000101"
+        self.assertEqual(form.save().l10n_cssk_variable_symbol, "777")
+
+    def test_vs_from_structured_payment_reference(self):
+        for reference, expected in (
+            ("/VS2026000101/SS/KS0308", "2026000101"),
+            ("?/VS53155/SS77/KS", "53155"),
+            ("VS: 4455 KS 0308", "4455"),
+            ("2026000101 KS0308", "2026000101"),
+            ("KS2026001", "2026001"),
+            # no variable symbol in it: the bill reference decides
+            ("/VS/SS55510022/KS0308", "42"),
+        ):
+            bill = self._invoice(
+                move_type="in_invoice", ref="FA-42", payment_reference=reference
+            )
+            self.assertEqual(bill.l10n_cssk_variable_symbol, expected, reference)
 
     def test_refund_vs_policy_own_and_origin(self):
         invoice = self._invoice()

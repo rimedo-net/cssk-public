@@ -42,13 +42,19 @@ Carry-over to 19.0
 Changed
 ~~~~~~~
 
-- **One rule for the variable symbol of a document.** A symbol typed by a user is
-  never replaced (``l10n_cssk_variable_symbol_manual``); clearing it brings the
-  default back. On a vendor document the default comes from the digits of the
-  payment reference, and without any from the digits of the bill reference. A
-  later change of the bill reference leaves a filled symbol alone, a payment
-  reference entered later replaces an automatic one. Switching the document type
-  no longer recomputes the symbol, and a duplicate derives its own.
+- **One rule for the variable symbol of a document.** A filled symbol of a
+  vendor document is never replaced, whether it was typed or filled in
+  automatically. Only an empty one is filled: from the payment reference, and
+  when that has no symbol in it, from the digits of the bill reference.
+- On a customer document a typed symbol is never replaced
+  (``l10n_cssk_variable_symbol_manual``), also before the form is saved; one that
+  merely came along when a form was saved does not count as typed.
+- A cleared symbol gets its default at the next change of the document (its
+  number or a reference), not at once.
+- A structured payment reference (``/VS2026000101/SS/KS0308``) gives its variable
+  symbol, not all its digits glued together.
+- Switching the document type no longer recomputes the symbol, and a duplicate
+  derives its own.
 
 [18.0.1.4.0] — 2026-10-24
 -------------------------
