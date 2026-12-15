@@ -57,7 +57,7 @@
         <!-- For advance invoices, render payment info (bank account, reference, optional QR)
              after the totals section. The block shows whenever a bank account is set;
              the QR image is added on top of that when QR codes are enabled. -->
-        <xpath expr="//div[@t-if='not doc.signature']" position="before">
+        <xpath expr="//div[starts-with(@t-if, 'not doc.signature')]" position="before">
             <t t-if="doc.is_advance_invoice and doc.advance_invoice_partner_bank_id">
                 <t t-set="advance_qr_url" t-value="doc.advance_invoice_display_qr_code and doc._generate_advance_invoice_qr_code(silent_errors=True)"/>
                 <div class="d-flex mb-3 avoid-page-break-inside">

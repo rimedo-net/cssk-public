@@ -48,6 +48,16 @@ class SaleOrderLine(models.Model):
             vals['discount'] = 0.0
         return super().write(vals)
 
+    def _get_protected_fields(self):
+        # Tracking lines mirror the state of an advance (its name, amount, paid
+        # date). They are bookkeeping kept in sync by this module, not something
+        # the customer ordered, so a locked order must still let them change:
+        # otherwise confirming, sending or paying an advance fails once the
+        # order it advances has been confirmed with "Lock Confirmed Sales".
+        if self and all(self.mapped('is_advance_tracking')):
+            return []
+        return super()._get_protected_fields()
+
     is_advance_tracking = fields.Boolean(
         string="Advance Tracking Line",
         default=False,
@@ -97,44 +107,42 @@ class SaleOrderLine(models.Model):
         if not self.is_advance_tracking or not advance:
             return res
 
-        company = self.order_id.company_id
-        net_account = advance._get_advance_invoice_net_account()
-
-        # Determine whether the advance already has a posted tax document.
-        # The accounting treatment of the settlement deduction differs:
-        #   • With tax document    → debit the net received-advance account and
-        #                            keep taxes so Odoo generates the VAT reversal.
-        #   • Without tax document → debit the gross advance amount (no VAT split).
-        has_posted_tax_doc = bool(
-            advance.invoice_ids.filtered(
-                lambda move: move.move_type == 'out_invoice' and move.state == 'posted'
-            )
-        )
-
-        if has_posted_tax_doc and net_account:
-            # Reverse the tax-document entry: Dr net received-advance account +
-            # automatic VAT reversal generated from the kept taxes.
-            res.update({
-                'account_id': net_account.id,
-                'price_unit': advance.amount_untaxed,
-                'extra_tax_data': False,
-            })
-        elif company.advance_received_account_id:
-            # No posted tax document: deduct the gross advance amount using the
-            # product's default income account (from super()).  The clearing
-            # account balance from the payment must be cleared via a separate
-            # journal entry after the settlement invoice is posted.
-            res.update({
-                'price_unit': advance.amount_total,
-                'tax_ids': [Command.clear()],
-                'extra_tax_data': False,
-            })
-        else:
-            # Fallback (no advance accounts configured): gross amount, no taxes.
-            res.update({
-                'price_unit': advance.amount_total,
-                'tax_ids': [Command.clear()],
-                'extra_tax_data': False,
-            })
-
+        # Deduct what the advance actually settled, not its face value: the
+        # net its posted tax documents declared, at their own taxes, so the
+        # VAT they charged is given back exactly; plus, gross and without VAT,
+        # whatever was received on it that no tax document covers yet (the
+        # final invoice then charges the VAT on that part itself). A partly
+        # paid advance is therefore deducted only for the part paid.
+        # Several parts - documents at several rates, or a documented and an
+        # undocumented part - are fanned out by _split_advance_deduction_lines.
+        components = advance._advance_deduction_components()
+        # 19.0 core field; Odoo 18 has none to reset.
+        if 'extra_tax_data' in self.env['account.move.line']._fields:
+            res['extra_tax_data'] = False
+        if not components:
+            res.update({'price_unit': 0.0, 'tax_ids': [Command.clear()]})
+            return res
+        first = components[0]
+        res.update({
+            'price_unit': first['amount'],
+            'tax_ids': [Command.set(first['taxes'].ids)],
+        })
+        if first['account']:
+            res['account_id'] = first['account'].id
         return res
+
+    def _action_launch_stock_rule(self, previous_product_uom_qty=False):
+        """Never procure from an advance invoice.
+
+        An itemised advance carries the real products, so with ``sale_stock``
+        installed confirming it would run the stock rules a second time and the
+        customer would end up with two delivery orders reserving the same goods
+        twice. Fulfilment belongs to the parent order, which is the only
+        document that tracks delivered quantities.
+        """
+        lines = self.filtered(lambda line: not line.order_id.is_advance_invoice)
+        if not lines:
+            return True
+        return super(SaleOrderLine, lines)._action_launch_stock_rule(
+            previous_product_uom_qty=previous_product_uom_qty
+        )

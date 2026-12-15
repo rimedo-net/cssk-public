@@ -10,7 +10,7 @@ msgstr ""
 "PO-Revision-Date: 2026-05-19 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
-"Language: sk\n"
+"Language: sk_SK\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -20,7 +20,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/models/sale_order.py:0
 msgid "%(description)s - paid on %(date)s"
-msgstr ""
+msgstr "%(description)s – uhradené dňa %(date)s"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
@@ -30,7 +30,6 @@ msgstr "%(description)s, daňový doklad %(name)s"
 
 #. module: sale_order_advance_invoice
 #: model:mail.template,body_html:sale_order_advance_invoice.mail_template_advance_invoice_payment_executed
-#, fuzzy
 msgid ""
 "<div style=\"margin: 0px; padding: 0px;\">\n"
 "    <p style=\"margin: 0px; padding: 0px; font-size: 12px;\">\n"
@@ -90,7 +89,6 @@ msgstr ""
 
 #. module: sale_order_advance_invoice
 #: model:mail.template,body_html:sale_order_advance_invoice.mail_template_advance_invoice_confirmation
-#, fuzzy
 msgid ""
 "<div style=\"margin: 0px; padding: 0px;\">\n"
 "    <p style=\"margin: 0px; padding: 0px; font-size: 12px;\">\n"
@@ -130,7 +128,6 @@ msgstr ""
 
 #. module: sale_order_advance_invoice
 #: model:mail.template,body_html:sale_order_advance_invoice.email_template_edi_advance_invoice
-#, fuzzy
 msgid ""
 "<div style=\"margin: 0px; padding: 0px;\">\n"
 "    <p style=\"margin: 0px; padding: 0px; font-size: 13px;\">\n"
@@ -170,47 +167,49 @@ msgid ""
 "<span invisible=\"advance_payment_method != 'percentage'\" "
 "class=\"oe_inline\">%</span>"
 msgstr ""
+"<span invisible=\"advance_payment_method != 'percentage'\" "
+"class=\"oe_inline\">%</span>"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.report_saleorder_document
 msgid "<strong>Account Number: </strong>"
-msgstr ""
+msgstr "<strong>Číslo účtu: </strong>"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.report_saleorder_document
 msgid "<strong>BIC/SWIFT: </strong>"
-msgstr ""
+msgstr "<strong>BIC/SWIFT: </strong>"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.sale_order_portal_content_advance_invoice
 msgid "<strong>Bank Account: </strong>"
-msgstr ""
+msgstr "<strong>Bankový účet: </strong>"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.report_saleorder_document
 msgid "<strong>Bank: </strong>"
-msgstr ""
+msgstr "<strong>Banka: </strong>"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.report_saleorder_document
 msgid "<strong>Due Date</strong>"
-msgstr ""
+msgstr "<strong>Dátum splatnosti</strong>"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.report_invoice_document
 msgid "<strong>Invoice Date</strong>"
-msgstr ""
+msgstr "<strong>Dátum faktúry</strong>"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.report_invoice_document
 msgid "<strong>Issue Date</strong>"
-msgstr ""
+msgstr "<strong>Dátum vystavenia</strong>"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.report_saleorder_document
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.sale_order_portal_content_advance_invoice
 msgid "<strong>Reference: </strong>"
-msgstr ""
+msgstr "<strong>Referencia: </strong>"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,help:sale_order_advance_invoice.field_res_company__advance_tax_doc_account_id
@@ -235,27 +234,27 @@ msgstr ""
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields.selection,name:sale_order_advance_invoice.selection__sale_order__advance_invoice_accounting_status__accounted
 msgid "Accounted"
-msgstr ""
+msgstr "Zaúčtované"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order__advance_invoice_accounting_date_due
 msgid "Accounting Date Due"
-msgstr ""
+msgstr "Dátum splatnosti zaúčtovania"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order__advance_invoice_accounting_status
 msgid "Accounting Status"
-msgstr ""
+msgstr "Stav zaúčtovania"
 
 #. module: sale_order_advance_invoice
 #: model:product.template,name:sale_order_advance_invoice.product_advance_invoice
 msgid "Advance"
-msgstr ""
+msgstr "Preddavok"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_line__advance_tracking_amount
 msgid "Advance Amount"
-msgstr ""
+msgstr "Suma preddavku"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_res_company__advance_received_account_id
@@ -281,47 +280,47 @@ msgstr "Zálohová faktúra #"
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/models/sale_order.py:0
 #: code:addons/sale_order_advance_invoice/wizard/account_move_link_advance_invoice_wizard.py:0
-#, fuzzy
 msgid "Advance Invoice %(name)s"
-msgstr "Predaj: Platba zálohovej faktúry vykonaná"
+msgstr "Zálohová faktúra %(name)s"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/models/sale_order.py:0
-#, fuzzy
 msgid "Advance Invoice %(name)s (Cancelled)"
-msgstr "Predaj: Platba zálohovej faktúry vykonaná"
+msgstr "Zálohová faktúra %(name)s (zrušená)"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/models/sale_order.py:0
 msgid "Advance Invoice %(name)s: %(date)s (Draft)"
-msgstr ""
+msgstr "Zálohová faktúra %(name)s: %(date)s (návrh)"
+
+#. module: sale_order_advance_invoice
+#. odoo-python
+#: code:addons/sale_order_advance_invoice/models/sale_order.py:0
+msgid "Advance Invoice %(name)s of %(date)s"
+msgstr "Zálohová faktúra %(name)s zo dňa %(date)s"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order__advance_invoice_count
-#, fuzzy
 msgid "Advance Invoice Count"
-msgstr "Predaj: Potvrdenie zálohovej faktúry"
+msgstr "Počet zálohových faktúr"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_advance_invoice_wizard__description
-#, fuzzy
 msgid "Advance Invoice Description"
-msgstr "Predaj: Potvrdenie zálohovej faktúry"
+msgstr "Popis zálohovej faktúry"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_advance_payment_inv__is_advance_invoice_flow
-#, fuzzy
 msgid "Advance Invoice Flow"
-msgstr "Predaj: Odoslať zálohovú faktúru"
+msgstr "Režim zálohovej faktúry"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_advance_invoice_wizard__advance_payment_method
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_sale_advance_invoice_wizard
-#, fuzzy
 msgid "Advance Invoice Type"
-msgstr "Predaj: Platba zálohovej faktúry vykonaná"
+msgstr "Typ zálohovej faktúry"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
@@ -330,42 +329,42 @@ msgstr "Predaj: Platba zálohovej faktúry vykonaná"
 #: model:ir.actions.act_window,name:sale_order_advance_invoice.action_advance_invoices
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_account_move_link_advance_invoice_wizard__advance_invoice_ids
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order__advance_invoice_ids
+#: model:ir.ui.menu,name:sale_order_advance_invoice.menu_account_advance_invoices
 #: model:ir.ui.menu,name:sale_order_advance_invoice.menu_sale_advance_invoices
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_advance_invoice_list
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_sale_order_form_advance_invoice
-#, fuzzy
+#: code:addons/sale_order_advance_invoice/models/res_users.py:0
 msgid "Advance Invoices"
-msgstr "Predaj: Odoslať zálohovú faktúru"
+msgstr "Zálohové faktúry"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_res_company__advance_invoice_journal_id
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_res_config_settings__advance_invoice_journal_id
 msgid "Advance Invoices Journal"
-msgstr "Denník daňových dokladov k preddavkom"
+msgstr "Denník zálohových faktúr"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/wizard/account_move_link_advance_invoice_wizard.py:0
-#, fuzzy
 msgid "Advance Invoices Linked"
-msgstr "Predaj: Potvrdenie zálohovej faktúry"
+msgstr "Zálohové faktúry prepojené"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/wizard/sale_advance_invoice_wizard.py:0
 msgid "Advance Payment - %(amount)s of Order %(order)s"
-msgstr ""
+msgstr "Platba preddavku – %(amount)s z objednávky %(order)s"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/wizard/sale_advance_invoice_wizard.py:0
 msgid "Advance Payment - %(percentage)s%% of Order %(order)s"
-msgstr ""
+msgstr "Platba preddavku – %(percentage)s%% z objednávky %(order)s"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_line__advance_source_order_id
 msgid "Advance Source Order"
-msgstr ""
+msgstr "Zdrojová objednávka preddavku"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.res_config_settings_view_form_sale_advance_invoice
@@ -375,17 +374,17 @@ msgstr "Denník daňových dokladov k preddavkom"
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_line__is_advance_tracking
 msgid "Advance Tracking Line"
-msgstr ""
+msgstr "Riadok sledovania preddavku"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_advance_invoice_wizard__amount_advance_invoiced
 msgid "Already Invoiced"
-msgstr ""
+msgstr "Už fakturované"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_payment_wizard__amount_remaining
 msgid "Amount Remaining"
-msgstr ""
+msgstr "Zostáva uhradiť"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.res_config_settings_view_form_sale_advance_invoice
@@ -407,24 +406,23 @@ msgstr ""
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_account_move_link_advance_invoice_wizard__available_advance_invoice_ids
-#, fuzzy
 msgid "Available Advance Invoice"
-msgstr "Predaj: Odoslať zálohovú faktúru"
+msgstr "Dostupné zálohové faktúry"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_payment_wizard__available_journal_ids
 msgid "Available Journal"
-msgstr ""
+msgstr "Dostupný denník"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_payment_wizard__available_payment_method_line_ids
 msgid "Available Payment Method Line"
-msgstr ""
+msgstr "Dostupný riadok spôsobu platby"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order__advance_invoice_partner_bank_id
 msgid "Bank Account"
-msgstr ""
+msgstr "Bankový účet"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_account_move_link_advance_invoice_wizard_form
@@ -432,41 +430,41 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_sale_order_manual_payment_wizard_form
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_sale_order_manual_transfer_link_wizard_form
 msgid "Cancel"
-msgstr ""
+msgstr "Zrušiť"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields.selection,name:sale_order_advance_invoice.selection__sale_order__advance_invoice_accounting_status__cancel
 #: model:ir.model.fields.selection,name:sale_order_advance_invoice.selection__sale_order__advance_invoice_payment_status__cancelled
 msgid "Cancelled"
-msgstr ""
+msgstr "Zrušené"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.report_invoice_document
 msgid "Cancelled Invoice"
-msgstr ""
+msgstr "Zrušená faktúra"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.report_invoice_document
 msgid "Cancelled Tax Document"
-msgstr ""
+msgstr "Zrušený daňový doklad"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_payment_wizard__partner_id
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_transfer_link_wizard__commercial_partner_id
 msgid "Commercial Entity"
-msgstr ""
+msgstr "Obchodný subjekt"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model,name:sale_order_advance_invoice.model_res_company
 msgid "Companies"
-msgstr ""
+msgstr "Spoločnosti"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_advance_invoice_wizard__company_id
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_payment_wizard__company_id
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_transfer_link_wizard__company_id
 msgid "Company"
-msgstr ""
+msgstr "Spoločnosť"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
@@ -475,19 +473,18 @@ msgstr ""
 #: model:ir.model,name:sale_order_advance_invoice.model_sale_advance_invoice_wizard
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_sale_advance_invoice_wizard
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_sale_order_form_advance_invoice
-#, fuzzy
 msgid "Create Advance Invoice"
-msgstr "Predaj: Odoslať zálohovú faktúru"
+msgstr "Vytvoriť zálohovú faktúru"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_sale_order_form_advance_invoice
 msgid "Create Invoice"
-msgstr ""
+msgstr "Vytvoriť faktúru"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_sale_order_manual_payment_wizard_form
 msgid "Create Payment"
-msgstr ""
+msgstr "Vytvoriť platbu"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_account_move_link_advance_invoice_wizard__create_uid
@@ -495,7 +492,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_payment_wizard__create_uid
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_transfer_link_wizard__create_uid
 msgid "Created by"
-msgstr ""
+msgstr "Vytvoril"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_account_move_link_advance_invoice_wizard__create_date
@@ -503,18 +500,18 @@ msgstr ""
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_payment_wizard__create_date
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_transfer_link_wizard__create_date
 msgid "Created on"
-msgstr ""
+msgstr "Vytvorené dňa"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_advance_invoice_wizard__currency_id
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_payment_wizard__currency_id
 msgid "Currency"
-msgstr ""
+msgstr "Mena"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.report_invoice_document
 msgid "Date Paid"
-msgstr ""
+msgstr "Dátum úhrady"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_account_move__display_name
@@ -529,58 +526,57 @@ msgstr ""
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_payment_wizard__display_name
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_transfer_link_wizard__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Zobrazovaný názov"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order__advance_invoice_display_qr_code
 msgid "Display QR-code"
-msgstr ""
+msgstr "Zobraziť QR kód"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.report_invoice_document
 msgid "Draft Invoice"
-msgstr ""
+msgstr "Návrh faktúry"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.report_invoice_document
 msgid "Draft Tax Document"
-msgstr ""
+msgstr "Návrh daňového dokladu"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order__advance_invoice_date_due
 msgid "Due Date"
-msgstr ""
+msgstr "Dátum splatnosti"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_account_move_link_advance_invoice_wizard__move_id
 msgid "Final Invoice"
-msgstr ""
+msgstr "Konečná faktúra"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_advance_invoice_wizard__fixed_amount
 msgid "Fixed Amount"
-msgstr ""
+msgstr "Pevná suma"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields.selection,name:sale_order_advance_invoice.selection__sale_advance_invoice_wizard__advance_payment_method__fixed
 msgid "Fixed amount"
-msgstr ""
+msgstr "Pevná suma"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields.selection,name:sale_order_advance_invoice.selection__sale_advance_invoice_wizard__advance_payment_method__full
 msgid "Full amount"
-msgstr ""
+msgstr "Celá suma"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields.selection,name:sale_order_advance_invoice.selection__sale_order__advance_invoice_payment_status__paid_fully
 msgid "Fully Paid"
-msgstr ""
+msgstr "Plne uhradené"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_advance_invoice_wizard__has_advance_invoices
-#, fuzzy
 msgid "Has Advance Invoices"
-msgstr "Predaj: Odoslať zálohovú faktúru"
+msgstr "Má zálohové faktúry"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_account_move__id
@@ -595,45 +591,44 @@ msgstr "Predaj: Odoslať zálohovú faktúru"
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_payment_wizard__id
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_transfer_link_wizard__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.report_invoice_document
 msgid "Invoice"
-msgstr ""
+msgstr "Faktúra"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/models/sale_order.py:0
 msgid "Invoice can only be created when accounting status is Waiting."
-msgstr ""
+msgstr "Faktúru možno vytvoriť len vtedy, keď je stav zaúčtovania Čaká sa."
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_account_bank_statement_line__is_advance_invoice_tax_document
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_account_move__is_advance_invoice_tax_document
-#, fuzzy
 msgid "Is Advance Invoice Tax Document"
-msgstr "Predaj: Platba zálohovej faktúry vykonaná"
+msgstr "Je daňový doklad k zálohovej faktúre"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.report_saleorder_document
 msgid "Issue Date"
-msgstr ""
+msgstr "Dátum vystavenia"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_payment_wizard__journal_id
 msgid "Journal"
-msgstr ""
+msgstr "Denník"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model,name:sale_order_advance_invoice.model_account_move
 msgid "Journal Entry"
-msgstr ""
+msgstr "Účtovný zápis"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model,name:sale_order_advance_invoice.model_account_move_line
 msgid "Journal Item"
-msgstr ""
+msgstr "Účtovná položka"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.res_config_settings_view_form_sale_advance_invoice
@@ -655,7 +650,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_payment_wizard__write_uid
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_transfer_link_wizard__write_uid
 msgid "Last Updated by"
-msgstr ""
+msgstr "Naposledy upravil"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_account_move_link_advance_invoice_wizard__write_date
@@ -663,39 +658,37 @@ msgstr ""
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_payment_wizard__write_date
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_transfer_link_wizard__write_date
 msgid "Last Updated on"
-msgstr ""
+msgstr "Naposledy upravené dňa"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_account_move_link_advance_invoice_wizard_form
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_sale_order_manual_transfer_link_wizard_form
 msgid "Link"
-msgstr ""
+msgstr "Prepojiť"
 
 #. module: sale_order_advance_invoice
 #: model:ir.actions.act_window,name:sale_order_advance_invoice.action_account_move_link_advance_invoice_wizard
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_account_move_link_advance_invoice_wizard_form
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_move_form_link_advance_invoices
-#, fuzzy
 msgid "Link Advance Invoices"
-msgstr "Predaj: Odoslať zálohovú faktúru"
+msgstr "Prepojiť zálohové faktúry"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model,name:sale_order_advance_invoice.model_sale_order_manual_transfer_link_wizard
 msgid "Link Manual Bank Transfer to Sale Order"
-msgstr ""
+msgstr "Prepojiť manuálny bankový prevod s objednávkou"
 
 #. module: sale_order_advance_invoice
 #: model:ir.actions.act_window,name:sale_order_advance_invoice.action_sale_order_manual_transfer_link_wizard
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_sale_order_form_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_sale_order_manual_transfer_link_wizard_form
 msgid "Link Manual Transfer"
-msgstr ""
+msgstr "Prepojiť manuálny prevod"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model,name:sale_order_advance_invoice.model_account_move_link_advance_invoice_wizard
-#, fuzzy
 msgid "Link Standalone Advance Invoices"
-msgstr "Predaj: Odoslať zálohovú faktúru"
+msgstr "Prepojiť samostatné zálohové faktúry"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order__advance_invoice_long_term
@@ -705,13 +698,13 @@ msgstr "Dlhodobý preddavok"
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_transfer_link_wizard__payment_id
 msgid "Manual Payment"
-msgstr ""
+msgstr "Manuálna platba"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/wizard/sale_order_manual_transfer_link_wizard.py:0
 msgid "Manual Transfer Linked"
-msgstr ""
+msgstr "Manuálny prevod prepojený"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
@@ -721,178 +714,185 @@ msgid ""
 "Manual payment can only be registered when the advance invoice still has an "
 "unpaid amount."
 msgstr ""
+"Manuálnu platbu možno zaevidovať len vtedy, keď zálohová faktúra má "
+"ešte neuhradenú sumu."
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_payment_wizard__memo
 msgid "Memo"
-msgstr ""
+msgstr "Poznámka"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/models/sale_order.py:0
 msgid "New"
-msgstr ""
+msgstr "Nové"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/wizard/account_move_link_advance_invoice_wizard.py:0
 msgid "No eligible advance invoices were found to link."
-msgstr ""
+msgstr "Nenašli sa žiadne vhodné zálohové faktúry na prepojenie."
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/models/sale_order.py:0
 msgid "No payment method was found to create the transaction link."
 msgstr ""
+"Nenašiel sa žiadny spôsob platby na vytvorenie prepojenia "
+"transakcie."
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/models/sale_order.py:0
 msgid "No payment provider was found to create the transaction link."
 msgstr ""
+"Nenašiel sa žiadny poskytovateľ platieb na vytvorenie prepojenia "
+"transakcie."
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/models/sale_order.py:0
 msgid "No unpaid amount remains to be invoiced."
-msgstr ""
+msgstr "Nezostáva žiadna neuhradená suma na fakturáciu."
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields.selection,name:sale_order_advance_invoice.selection__sale_order__advance_invoice_payment_status__none
 msgid "Not Paid"
-msgstr ""
+msgstr "Neuhradené"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields.selection,name:sale_order_advance_invoice.selection__sale_order__advance_invoice_accounting_status__nothing_to_account
 msgid "Nothing to Account"
-msgstr ""
+msgstr "Niet čo zaúčtovať"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_advance_invoice_list
 msgid "Number"
-msgstr ""
+msgstr "Číslo"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,help:sale_order_advance_invoice.field_sale_advance_invoice_wizard__amount_advance_invoiced
-#, fuzzy
 msgid "Only confirmed advance invoices are considered."
-msgstr "Odosiela sa zákazníkom pri potvrdení zálohovej faktúry"
+msgstr "Počítajú sa len potvrdené zálohové faktúry."
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,help:sale_order_advance_invoice.field_sale_advance_invoice_wizard__description
 msgid "Optional description or note for this advance invoice"
-msgstr ""
+msgstr "Voliteľný popis alebo poznámka k tejto zálohovej faktúre"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.report_saleorder_document
 msgid "Order Date"
-msgstr ""
+msgstr "Dátum objednávky"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields.selection,name:sale_order_advance_invoice.selection__sale_order__advance_invoice_payment_status__overpaid
 msgid "Overpaid"
-msgstr ""
+msgstr "Preplatené"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order__advance_invoice_paid_date
 msgid "Paid Date"
-msgstr ""
+msgstr "Dátum úhrady"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_sale_order_form_advance_invoice
 msgid "Parent Order"
-msgstr ""
+msgstr "Nadradená objednávka"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields.selection,name:sale_order_advance_invoice.selection__sale_order__advance_invoice_payment_status__paid_partially
 msgid "Partially Paid"
-msgstr ""
+msgstr "Čiastočne uhradené"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_account_move_link_advance_invoice_wizard__partner_id
 msgid "Partner"
-msgstr ""
+msgstr "Partner"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/wizard/sale_order_manual_payment_wizard.py:0
 msgid "Payment"
-msgstr ""
+msgstr "Platba"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/wizard/sale_order_manual_transfer_link_wizard.py:0
 msgid "Payment %(payment)s is now linked to %(order)s via transaction %(tx)s."
 msgstr ""
+"Platba %(payment)s je teraz prepojená s %(order)s cez transakciu "
+"%(tx)s."
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_payment_wizard__amount
 msgid "Payment Amount"
-msgstr ""
+msgstr "Suma platby"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_payment_wizard__payment_date
 msgid "Payment Date"
-msgstr ""
+msgstr "Dátum platby"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.sale_order_portal_content_advance_invoice
 msgid "Payment Information"
-msgstr ""
+msgstr "Platobné údaje"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_payment_wizard__payment_method_line_id
 msgid "Payment Method"
-msgstr ""
+msgstr "Spôsob platby"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order__advance_invoice_qr_code_method
 msgid "Payment QR-code"
-msgstr ""
+msgstr "QR kód platby"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order__advance_invoice_payment_status
 msgid "Payment Status"
-msgstr ""
+msgstr "Stav úhrady"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/models/sale_order.py:0
 msgid "Payment received for Advance Invoice %(name)s on %(paid_date)s"
-msgstr ""
+msgstr "Platba zálohovej faktúry %(name)s prijatá dňa %(paid_date)s"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_advance_invoice_wizard__amount
 msgid "Percentage"
-msgstr ""
+msgstr "Percento"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields.selection,name:sale_order_advance_invoice.selection__sale_advance_invoice_wizard__advance_payment_method__percentage
 msgid "Percentage of total amount"
-msgstr ""
+msgstr "Percento z celkovej sumy"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/wizard/sale_order_manual_payment_wizard.py:0
 msgid "Please select a journal."
-msgstr ""
+msgstr "Vyberte denník."
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/wizard/sale_order_manual_payment_wizard.py:0
 msgid "Please select a payment method."
-msgstr ""
+msgstr "Vyberte spôsob platby."
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/wizard/account_move_link_advance_invoice_wizard.py:0
 msgid "Please select at least one advance invoice."
-msgstr ""
+msgstr "Vyberte aspoň jednu zálohovú faktúru."
 
 #. module: sale_order_advance_invoice
 #: model:ir.model,name:sale_order_advance_invoice.model_res_config_settings
 msgid "Provider"
-msgstr ""
+msgstr "Poskytovateľ"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_res_company__advance_tax_doc_account_lt_id
@@ -930,39 +930,37 @@ msgstr ""
 
 #. module: sale_order_advance_invoice
 #: model:ir.model,name:sale_order_advance_invoice.model_sale_order_manual_payment_wizard
-#, fuzzy
 msgid "Register Manual Payment for Advance Invoice"
-msgstr "Predaj: Odoslať zálohovú faktúru"
+msgstr "Zaevidovať manuálnu platbu zálohovej faktúry"
 
 #. module: sale_order_advance_invoice
 #: model:ir.actions.act_window,name:sale_order_advance_invoice.action_sale_order_manual_payment_wizard
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_sale_order_form_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_sale_order_manual_payment_wizard_form
 msgid "Register Payment"
-msgstr ""
+msgstr "Zaevidovať platbu"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_advance_invoice_wizard__sale_order_id
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order__advance_invoice_parent_order_id
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order_manual_transfer_link_wizard__sale_order_id
 msgid "Sale Order"
-msgstr ""
+msgstr "Objednávka"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model,name:sale_order_advance_invoice.model_sale_advance_payment_inv
-#, fuzzy
 msgid "Sales Advance Payment Invoice"
-msgstr "Predaj: Platba zálohovej faktúry vykonaná"
+msgstr "Zálohová faktúra predaja"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model,name:sale_order_advance_invoice.model_sale_order
 msgid "Sales Order"
-msgstr ""
+msgstr "Objednávka"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model,name:sale_order_advance_invoice.model_sale_order_line
 msgid "Sales Order Line"
-msgstr ""
+msgstr "Riadok objednávky"
 
 #. module: sale_order_advance_invoice
 #: model:mail.template,name:sale_order_advance_invoice.mail_template_advance_invoice_confirmation
@@ -983,13 +981,13 @@ msgstr "Predaj: Odoslať zálohovú faktúru"
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.report_saleorder_document
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.sale_order_portal_content_advance_invoice
 msgid "Scan this QR Code with your banking application"
-msgstr ""
+msgstr "Naskenujte tento QR kód svojou bankovou aplikáciou"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/wizard/account_move_link_advance_invoice_wizard.py:0
 msgid "Selected advance invoices were linked to the final invoice."
-msgstr ""
+msgstr "Vybrané zálohové faktúry boli prepojené s konečnou faktúrou."
 
 #. module: sale_order_advance_invoice
 #: model:mail.template,description:sale_order_advance_invoice.mail_template_advance_invoice_confirmation
@@ -1015,54 +1013,53 @@ msgstr ""
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order__show_manual_transfer_link
 msgid "Show Manual Transfer Link"
-msgstr ""
+msgstr "Zobraziť prepojenie manuálneho prevodu"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_account_move_line__amount_tax
 msgid "Tax"
-msgstr ""
+msgstr "Daň"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/models/sale_order_line.py:0
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.report_invoice_document
 msgid "Tax Document"
-msgstr ""
+msgstr "Daňový doklad"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/models/sale_order_line.py:0
 msgid "Tax Document (Cancelled)"
-msgstr ""
+msgstr "Daňový doklad (zrušený)"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/models/sale_order_line.py:0
 msgid "Tax Document (ref: %(reference)s on %(date)s)"
-msgstr ""
+msgstr "Daňový doklad (ref.: %(reference)s dňa %(date)s)"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/models/sale_order_line.py:0
 msgid "Tax Document: %(date)s (Draft)"
-msgstr ""
+msgstr "Daňový doklad: %(date)s (návrh)"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/models/sale_order_line.py:0
 msgid "Tax Documents"
-msgstr ""
+msgstr "Daňové doklady"
 
 #. module: sale_order_advance_invoice
 #: model:account.journal,name:sale_order_advance_invoice.advance_invoice_journal
-#, fuzzy
 msgid "Tax Documents for Advance Invoices"
-msgstr "Predaj: Odoslať zálohovú faktúru"
+msgstr "Daňové doklady k zálohovým faktúram"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.report_invoice_document
 msgid "Taxable Supply"
-msgstr ""
+msgstr "Zdaniteľné plnenie"
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.res_config_settings_view_form_sale_advance_invoice
@@ -1077,85 +1074,87 @@ msgstr ""
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/wizard/sale_advance_invoice_wizard.py:0
 msgid "The fixed amount must be positive."
-msgstr ""
+msgstr "Pevná suma musí byť kladná."
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,help:sale_order_advance_invoice.field_sale_advance_invoice_wizard__fixed_amount
 msgid "The fixed amount to invoice as advance."
-msgstr ""
+msgstr "Pevná suma, ktorá sa má fakturovať ako preddavok."
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/wizard/sale_order_manual_payment_wizard.py:0
 msgid "The payment amount cannot exceed the unpaid amount."
-msgstr ""
+msgstr "Suma platby nesmie presiahnuť neuhradenú sumu."
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/wizard/sale_order_manual_payment_wizard.py:0
 msgid "The payment amount must be positive."
-msgstr ""
+msgstr "Suma platby musí byť kladná."
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/wizard/sale_advance_invoice_wizard.py:0
 msgid "The percentage must be positive."
-msgstr ""
+msgstr "Percento musí byť kladné."
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,help:sale_order_advance_invoice.field_sale_advance_invoice_wizard__amount
 msgid "The percentage of the order total to invoice as advance."
 msgstr ""
+"Percento z celkovej sumy objednávky, ktoré sa má fakturovať ako "
+"preddavok."
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/wizard/sale_order_manual_transfer_link_wizard.py:0
 msgid "The selected payment does not belong to the sale order customer."
-msgstr ""
+msgstr "Vybraná platba nepatrí odberateľovi tejto objednávky."
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/wizard/sale_order_manual_transfer_link_wizard.py:0
 msgid "The selected payment is already linked to a payment transaction."
-msgstr ""
+msgstr "Vybraná platba je už prepojená s platobnou transakciou."
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/wizard/sale_order_manual_transfer_link_wizard.py:0
 msgid "The selected payment is already linked to an invoice."
-msgstr ""
+msgstr "Vybraná platba je už prepojená s faktúrou."
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/wizard/sale_order_manual_transfer_link_wizard.py:0
 msgid ""
 "The selected payment must belong to the same company as the sale order."
-msgstr ""
+msgstr "Vybraná platba musí patriť tej istej spoločnosti ako objednávka."
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/models/sale_order.py:0
 #: code:addons/sale_order_advance_invoice/wizard/sale_order_manual_payment_wizard.py:0
 msgid "This action is only available for advance invoices."
-msgstr ""
+msgstr "Táto akcia je dostupná len pre zálohové faktúry."
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/models/account_move.py:0
 #: code:addons/sale_order_advance_invoice/wizard/account_move_link_advance_invoice_wizard.py:0
 msgid "This action is only available for customer invoices."
-msgstr ""
+msgstr "Táto akcia je dostupná len pre odberateľské faktúry."
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/wizard/sale_order_manual_transfer_link_wizard.py:0
 msgid "This payment is already linked to the sale order."
-msgstr ""
+msgstr "Táto platba je už prepojená s objednávkou."
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_advance_invoice_list
 msgid "Total"
-msgstr ""
+msgstr "Celkom"
 
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields,help:sale_order_advance_invoice.field_sale_order__advance_invoice_qr_code_method
@@ -1164,6 +1163,9 @@ msgid ""
 " printing it. If left blank, the first available and usable method will be "
 "used."
 msgstr ""
+"Typ QR kódu, ktorý sa vygeneruje na úhradu tejto zálohovej faktúry "
+"pri tlači. Ak zostane prázdny, použije sa prvá dostupná a použiteľná "
+"metóda."
 
 #. module: sale_order_advance_invoice
 #: model:mail.template,description:sale_order_advance_invoice.email_template_edi_advance_invoice
@@ -1188,19 +1190,19 @@ msgstr ""
 #. module: sale_order_advance_invoice
 #: model:ir.model.fields.selection,name:sale_order_advance_invoice.selection__sale_order__advance_invoice_accounting_status__waiting
 msgid "Waiting"
-msgstr ""
+msgstr "Čaká sa"
 
 #. module: sale_order_advance_invoice
 #. odoo-python
 #: code:addons/sale_order_advance_invoice/models/account_move.py:0
 #: code:addons/sale_order_advance_invoice/wizard/account_move_link_advance_invoice_wizard.py:0
 msgid "You can only link advance invoices on a draft invoice."
-msgstr ""
+msgstr "Zálohové faktúry možno prepojiť len na faktúre v stave návrh."
 
 #. module: sale_order_advance_invoice
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_sale_advance_invoice_wizard
 msgid "e.g., Down payment for project X"
-msgstr ""
+msgstr "napr. preddavok na projekt X"
 
 #. module: sale_order_advance_invoice
 #: model:mail.template,subject:sale_order_advance_invoice.email_template_edi_advance_invoice
@@ -1240,3 +1242,67 @@ msgstr "Cenová ponuka"
 #: code:addons/sale_order_advance_invoice/models/sale_order.py:0
 msgid "Order"
 msgstr "Objednávka"
+
+#. module: sale_order_advance_invoice
+#. odoo-python
+#: code:addons/sale_order_advance_invoice/wizard/sale_advance_invoice_wizard.py:0
+msgid "(advance: %(ratio)s%% of the ordered amount)"
+msgstr "(záloha: %(ratio)s%% z objednanej sumy)"
+
+#. module: sale_order_advance_invoice
+#. odoo-python
+#: code:addons/sale_order_advance_invoice/wizard/sale_advance_invoice_wizard.py:0
+msgid ""
+"A fixed amount cannot be spread over the ordered items: the order has no "
+"untaxed amount to spread it over."
+msgstr ""
+"Pevnú sumu nemožno rozpustiť na objednané položky: objednávka nemá "
+"základ dane, na ktorý by sa rozpustila."
+
+#. module: sale_order_advance_invoice
+#: model:ir.module.module,summary:base.module_sale_order_advance_invoice
+msgid "Advance invoices (proforma) with tax documents on received payments"
+msgstr "Zálohové faktúry (proforma) s daňovými dokladmi k prijatým platbám"
+
+#. module: sale_order_advance_invoice
+#: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_advance_invoice_wizard__include_items
+msgid "Include the ordered items"
+msgstr "Zahrnúť objednané položky"
+
+#. module: sale_order_advance_invoice
+#: model:ir.model.fields,help:sale_order_advance_invoice.field_sale_advance_invoice_wizard__include_items
+msgid ""
+"List the ordered products on the advance invoice instead of a single generic Advance line.\n"
+"Each line then carries its own product and its own VAT rate, so an order mixing rates is requested — and later taxed on the tax document — at the right rate on every item.\n"
+"For a percentage or a fixed amount the unit prices are scaled down in the same proportion; the quantities stay as ordered."
+msgstr ""
+"Na zálohovej faktúre uvedie objednané produkty namiesto jediného "
+"všeobecného riadku Záloha.\n"
+"Každý riadok potom nesie vlastný produkt a vlastnú sadzbu DPH, takže "
+"objednávka s viacerými sadzbami sa žiada — a neskôr na daňovom "
+"doklade zdaňuje — na každej položke správnou sadzbou.\n"
+"Pri percente alebo pevnej sume sa jednotkové ceny znížia v rovnakom "
+"pomere; množstvá zostávajú podľa objednávky."
+
+#. module: sale_order_advance_invoice
+#: model:ir.module.module,shortdesc:base.module_sale_order_advance_invoice
+msgid "Sale Order Advance Invoice"
+msgstr "Zálohová faktúra k objednávke"
+
+#. module: sale_order_advance_invoice
+#. odoo-python
+#: code:addons/sale_order_advance_invoice/models/sale_order.py:0
+msgid "Advance %(name)s: payment %(payment)s to the clearing account"
+msgstr "Preddavok %(name)s: platba %(payment)s na zúčtovací účet"
+
+#. module: sale_order_advance_invoice
+#: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order__advance_clearing_transfer_ids
+msgid "Clearing Transfers"
+msgstr "Prevody na zúčtovací účet"
+
+#. module: sale_order_advance_invoice
+#: model:ir.model.fields,help:sale_order_advance_invoice.field_sale_order__advance_clearing_transfer_ids
+msgid ""
+"Entries that moved payments attached with Link Manual Transfer from the "
+"receivable to the advance clearing account."
+msgstr "Zápisy, ktoré presunuli platby pripojené cez Prepojiť manuálny prevod z pohľadávky na zúčtovací účet preddavkov."
