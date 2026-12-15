@@ -17,6 +17,16 @@ Added
   same invoices by payments and statement lines (§ 6 ods. 2). A statement
   line also notes it in the chatter.
 
+[18.0.1.1.0] — 2026-12-15
+-------------------------
+
+Fixed
+~~~~~
+
+- A zero-rated supply to an EU customer cites § 43 for goods and § 15 ods. 1 for
+  services, and § 47 is cited for the export of goods only. Ported from 19.0.
+- The statutory note on the invoice form spans the full row, label included.
+
 [18.0.1.0.3] — 2026-11-02
 -------------------------
 
