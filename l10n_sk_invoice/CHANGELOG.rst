@@ -5,8 +5,8 @@ Changelog
 All notable changes to **l10n_sk_invoice** are documented here.
 Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Changelog.
 
-[Unreleased]
-------------
+[18.0.1.1.1] — 2026-12-15
+-------------------------
 
 Added
 ~~~~~
@@ -16,6 +16,12 @@ Added
   (§ 4 zákona 394/2012 Z. z.), adding together the cash already paid on the
   same invoices by payments and statement lines (§ 6 ods. 2). A statement
   line also notes it in the chatter.
+- Czech catalogue and documentation (``doc/``), ported from 19.0.
+
+Fixed
+~~~~~
+
+- The cash limit warning is in the user's language outside a web request too.
 
 [18.0.1.1.0] — 2026-12-15
 -------------------------

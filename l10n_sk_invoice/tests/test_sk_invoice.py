@@ -159,6 +159,20 @@ class TestSkInvoiceRegistryLabel(AccountTestInvoicingCommon):
             self.assertRegex(html, r"IČO:\s*<span[^>]*>\s*%s" % registry)
         self.assertNotRegex(html, r"\bID:\s*<span")
 
+    def test_supplier_vat_is_printed_once(self):
+        """Core's layout prints the company VAT; l10n_sk printed it again.
+
+        Odoo removed l10n_sk's own line in 18.0 on 2026-11-12 (d293daff5b).
+        This module does not remove it itself: a missing xpath target is a
+        hard error. On an older Odoo the VAT prints twice, which is the
+        checkout and not this module, so the test is skipped there.
+        """
+        core = self.env.ref("l10n_sk.vat_registry_tax_id_external_layout")
+        if "company.vat" in core.arch_db:
+            self.skipTest("this Odoo 18.0 predates d293daff5b (2026-11-12)")
+        self.company.with_context(no_vat_validation=True).vat = "SK2022749619"
+        self.assertEqual(self._html().count("SK2022749619"), 1)
+
 
 @tagged("post_install", "-at_install")
 class TestSkCashLimit(AccountTestInvoicingCommon):
@@ -190,6 +204,21 @@ class TestSkCashLimit(AccountTestInvoicingCommon):
     def test_above_the_limit_warns(self):
         wizard = self._wizard(self._invoice(5000.01), 5000.01)
         self.assertIn("394/2012", wizard.l10n_sk_cash_limit_warning)
+
+    def test_the_warning_is_in_the_user_s_language(self):
+        """It was built where Odoo could not read the language and came
+        out English outside a web request."""
+        if not self.env["res.lang"].search([("code", "=", "sk_SK")]):
+            self.skipTest("Slovak is not loaded")
+        invoice = self._invoice(5000.01)
+        english = self._wizard(invoice, 5000.01).with_context(
+            lang="en_US").l10n_sk_cash_limit_warning
+        wizard = self._wizard(invoice, 5000.01).with_context(lang="sk_SK")
+        wizard.invalidate_recordset(["l10n_sk_cash_limit_warning"])
+        slovak = wizard.l10n_sk_cash_limit_warning
+        self.assertIn("394/2012", slovak)
+        self.assertIn("Platby v hotovosti", slovak)
+        self.assertNotEqual(slovak, english)
 
     def test_split_payments_are_added_together(self):
         invoice = self._invoice(6000.0)
