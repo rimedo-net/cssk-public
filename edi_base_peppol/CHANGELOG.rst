@@ -19,6 +19,7 @@ Fixed
 - **Peppol Response…** has no decision filled in; it used to offer *Rejected*.
 - The note that a document is already being sent names its status in the
   user's language. *Check on Peppol* on an invoice is translated.
+- The status badge of the e-invoice is in the user's language, as on 19.0.
 
 [18.0.1.8.4] — 2026-12-16
 -------------------------

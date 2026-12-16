@@ -614,12 +614,12 @@ msgstr "GLN odosielateľa"
 #. module: edi_base
 #: model:ir.model.fields.selection,name:edi_base.selection__edi_message__state__sending
 msgid "Sending"
-msgstr ""
+msgstr "Odosiela sa"
 
 #. module: edi_base
 #: model:ir.model.fields,field_description:edi_base.field_edi_message__send_started_at
 msgid "Sending Started"
-msgstr ""
+msgstr "Začiatok odosielania"
 
 #. module: edi_base
 #. odoo-python

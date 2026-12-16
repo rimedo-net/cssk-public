@@ -285,7 +285,9 @@ class AccountMove(models.Model):
                 lambda m: m.direction == "out"
             ).sorted("create_date")
             move.peppol_status = (
-                dict(self.env["edi.message"]._fields["state"].selection).get(
+                # not .selection: its labels are the English source
+                dict(self.env["edi.message"]._fields["state"]._description_selection(
+                    self.env)).get(
                     outbound[-1].state
                 )
                 if outbound
