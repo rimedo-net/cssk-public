@@ -878,3 +878,9 @@ msgstr ""
 #: model:ir.model.fields,field_description:edi_base.field_edi_message__delivery_refused
 msgid "Delivery Refused"
 msgstr ""
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/models/edi_message.py:0
+msgid "Outcome unknown: the document was changed by someone else while it was being sent, so the provider's answer could not be stored. It may have been delivered: check the provider's portal."
+msgstr ""

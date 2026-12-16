@@ -9,6 +9,8 @@ up twice is a document sent twice.
 
 from unittest.mock import patch
 
+from psycopg2.errors import SerializationFailure
+
 from odoo import fields
 from odoo.tests.common import TransactionCase
 
@@ -164,6 +166,38 @@ class TestCronScope(DispatchCase):
         message.with_context(edi_resend_confirmed=True).action_send()
         self.assertEqual(message.state, "queued")
         self.assertFalse(message.send_started_at)
+
+    def test_a_collision_after_the_send_is_unknown(self):
+        """Someone saved the document while it was going out: it left, so it
+        must not stay queued, where the document could still be changed."""
+        message = self._message("t_cron")
+        self._send_raising(SerializationFailure("could not serialize access"))
+        message.invalidate_recordset()
+        self.assertEqual(message.state, "error")
+        self.assertTrue(message.send_started_at)
+
+    def test_a_collision_before_the_send_stays_queued(self):
+        message = self._message("t_cron")
+        with patch.object(type(message), "_edi_claim_for_send",
+                          side_effect=SerializationFailure("changed")):
+            self.assertFalse(self._send_raising(ValueError("not reached")))
+        message.invalidate_recordset()
+        self.assertEqual(message.state, "queued")
+
+    def test_the_unknown_outcome_is_stored_in_a_new_transaction(self):
+        message = self._message("t_cron")
+        calls = []
+
+        def store(self_, error_message):
+            calls.append("store")
+            if len(calls) < 4:
+                raise SerializationFailure("still the old snapshot")
+
+        with patch.object(type(message), "_set_outcome_unknown", store), \
+                patch.object(type(self.env.cr), "rollback",
+                             lambda cr: calls.append("rollback")):
+            message._edi_store_outcome_unknown("read timeout", True)
+        self.assertEqual(calls, ["rollback", "store", "rollback", "store"])
 
     def test_a_refused_preflight_sends_nothing(self):
         message = self._message("t_cron")

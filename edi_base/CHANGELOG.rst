@@ -8,6 +8,14 @@ Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Cha
 [Unreleased]
 ------------
 
+Fixed (19.0.1.10.2)
+~~~~~~~~~~~~~~~~~~~
+
+- Send cron: when someone saved the document while it was being sent, storing
+  the provider's answer failed and the message stayed *Queued* as if it had not
+  left, so the document could still be changed. The outcome is now unknown, and
+  it is stored in a new transaction.
+
 Added (19.0.1.10.1)
 ~~~~~~~~~~~~~~~~~~~
 

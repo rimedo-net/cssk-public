@@ -11,7 +11,7 @@ import logging
 from xml.etree import ElementTree
 from zoneinfo import ZoneInfo
 
-from psycopg2.errors import SerializationFailure
+from psycopg2.errors import DeadlockDetected, SerializationFailure
 
 from odoo import _, api, fields, models
 
@@ -1519,6 +1519,30 @@ class EdiMessage(models.Model):
             "error_message": error_message,
         })
 
+    #: Times a cron run tries to store that a send's outcome is unknown.
+    OUTCOME_STORE_ATTEMPTS = 5
+
+    def _edi_store_outcome_unknown(self, error_message, own_transaction):
+        """:meth:`_set_outcome_unknown` that a concurrent edit cannot undo.
+
+        The write reaches the business document too, and this transaction
+        still reads it as it was before the other one saved it: there it would
+        only collide again. A cron run, which committed every earlier message,
+        starts a new transaction for it."""
+        self.ensure_one()
+        if not own_transaction:
+            self._set_outcome_unknown(error_message)
+            return
+        for attempt in range(1, self.OUTCOME_STORE_ATTEMPTS + 1):
+            self.env.cr.rollback()
+            try:
+                with self.env.cr.savepoint():
+                    self._set_outcome_unknown(error_message)
+                return
+            except (SerializationFailure, DeadlockDetected):
+                if attempt == self.OUTCOME_STORE_ATTEMPTS:
+                    raise
+
     @api.model
     def _edi_preflight(self, connector):
         """Ask ``connector`` whether it may send now; the reason if not.
@@ -1595,14 +1619,31 @@ class EdiMessage(models.Model):
                 if cron is not None and not cron._commit_progress(processed=1):
                     break
                 continue
+            claimed = False
             try:
                 # Each message in its own savepoint: one unsendable document
                 # must not hold up the rest of the run, and the failure belongs
                 # on that message rather than in a traceback nobody reads.
                 with self.env.cr.savepoint():
                     if message._edi_claim_for_send():
+                        claimed = True
                         connector._send_message(message)
-            except (LockError, SerializationFailure):
+            except (LockError, SerializationFailure) as exception:
+                if claimed:
+                    # Not before the send but after it: its answer collided
+                    # with someone saving the document. Left queued, the
+                    # document could be changed while the customer has it.
+                    _logger.warning(
+                        "EDI cron: the outcome of %s could not be stored: %s",
+                        message.name, exception)
+                    message._edi_store_outcome_unknown(_(
+                        "Outcome unknown: the document was changed by someone "
+                        "else while it was being sent, so the provider's answer "
+                        "could not be stored. It may have been delivered: check "
+                        "the provider's portal."), cron is not None)
+                    if cron is not None and not cron._commit_progress(processed=1):
+                        break
+                    continue
                 # Someone holds the row (a cancel, an edit), or changed it
                 # since this run read it: not ours to send now. The next run
                 # looks again, and sends it only if it is still queued.
@@ -1613,7 +1654,8 @@ class EdiMessage(models.Model):
                 # Out, but no definite answer: never retried by itself.
                 _logger.warning("EDI cron send outcome unknown for %s: %s",
                                 message.name, exception)
-                message._set_outcome_unknown(str(exception))
+                message._edi_store_outcome_unknown(
+                    str(exception), cron is not None)
             except RetryableJobError as exception:
                 # The same signal a job runner acts on, honoured the same way:
                 # leave it queued and try again later. Losing this distinction
