@@ -5,6 +5,14 @@ Changelog
 All notable changes to **l10n_sk_invoice** are documented here.
 Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Changelog.
 
+[18.0.1.1.2] — 2026-12-16
+-------------------------
+
+Fixed
+~~~~~
+
+- The supplier's tax number in the document header says *DIČ*, not *Tax ID*.
+
 [18.0.1.1.1] — 2026-12-15
 -------------------------
 

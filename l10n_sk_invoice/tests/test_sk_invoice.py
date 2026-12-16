@@ -159,6 +159,12 @@ class TestSkInvoiceRegistryLabel(AccountTestInvoicingCommon):
             self.assertRegex(html, r"IČO:\s*<span[^>]*>\s*%s" % registry)
         self.assertNotRegex(html, r"\bID:\s*<span")
 
+    def test_supplier_dic_is_called_dic(self):
+        self.company.income_tax_id = "2022749619"
+        html = self._html()
+        self.assertRegex(html, r"DIČ:\s*<span[^>]*>\s*2022749619")
+        self.assertNotIn("Tax ID:", html)
+
     def test_supplier_vat_is_printed_once(self):
         """Core's layout prints the company VAT; l10n_sk printed it again.
 

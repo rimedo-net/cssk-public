@@ -8,6 +8,16 @@ Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Cha
 [Unreleased]
 ------------
 
+[18.0.3.4.3] — 2026-12-16
+-------------------------
+
+Fixed
+~~~~~
+
+- A Slovak contact entered in the form, country first and DIČ after it, was left
+  on ``9950`` with no Peppol address. It gets ``0245`` + DIČ now. A contact that
+  already has an address under ``9950`` is not touched.
+
 [18.0.3.4.2] — 2026-12-15
 -------------------------
 
