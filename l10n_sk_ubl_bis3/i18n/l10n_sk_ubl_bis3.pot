@@ -81,3 +81,8 @@ msgstr ""
 #: code:addons/l10n_sk_ubl_bis3/models/account_edi_ubl.py:0
 msgid "Credit note for invoice %s: more than one matching invoice, not linked."
 msgstr ""
+
+#. module: l10n_sk_ubl_bis3
+#: model:ir.actions.server,name:l10n_sk_ubl_bis3.action_server_adopt_dic_participant
+msgid "Peppol: use 0245 + DIČ"
+msgstr ""
