@@ -109,3 +109,18 @@ class TestSendAgain(AccountTestInvoicingCommon):
         self.assertEqual(message.state, "error")
         self.assertTrue(invoice.message_ids.filtered(
             lambda m: "Not sent via Peppol" in (m.body or "")))
+
+    def test_send_and_print_offers_the_e_invoice(self):
+        """Odoo 18 asks for one default method: the e-invoice where it applies."""
+        invoice = self.init_invoice("out_invoice", amounts=[100], post=True)
+        wizard = self.env["account.move.send.wizard"].create({"move_id": invoice.id})
+        self.assertEqual(wizard.sending_methods, ["edi_peppol"])
+        # the contact's own choice wins
+        self.partner_a.invoice_sending_method = "email"
+        wizard = self.env["account.move.send.wizard"].create({"move_id": invoice.id})
+        self.assertNotIn("edi_peppol", wizard.sending_methods)
+        # a company that does not e-invoice: as before
+        self.partner_a.invoice_sending_method = False
+        self.env.company.peppol_send_enabled = False
+        wizard = self.env["account.move.send.wizard"].create({"move_id": invoice.id})
+        self.assertNotIn("edi_peppol", wizard.sending_methods)

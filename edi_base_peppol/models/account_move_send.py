@@ -16,6 +16,15 @@ class AccountMoveSend(models.AbstractModel):
     _inherit = "account.move.send"
 
     @api.model
+    def _get_default_sending_method(self, move) -> str:
+        """Odoo 18 asks for one method only (the plural below is 19's): the
+        e-invoice, wherever it applies. A contact whose own choice is another
+        method does not route to Peppol, so that choice is not overridden."""
+        if self._is_applicable_to_move("edi_peppol", move):
+            return "edi_peppol"
+        return super()._get_default_sending_method(move)
+
+    @api.model
     def _get_default_sending_methods(self, move) -> set:
         methods = super()._get_default_sending_methods(move)
         if self._is_applicable_to_move("edi_peppol", move):

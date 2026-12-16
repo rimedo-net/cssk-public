@@ -8,6 +8,15 @@ Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Cha
 [Unreleased]
 ------------
 
+[18.0.1.8.3] — 2026-12-16
+-------------------------
+
+Fixed
+~~~~~
+
+- *Send & Print* on Odoo 18 offers the e-invoice as the default where it applies.
+  Until now it stayed on e-mail, so only the PDF left.
+
 [18.0.1.8.2] — 2026-12-15
 -------------------------
 
