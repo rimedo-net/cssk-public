@@ -1064,3 +1064,17 @@ msgstr "Prístupový bod príjemcu odmietol %(name)s: %(reason)s"
 #: code:addons/edi_base_peppol/models/edi_message.py:0
 msgid "no details"
 msgstr "bez podrobností"
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/edi_message.py:0
+msgid "Peppol: response to the supplier not delivered"
+msgstr "Peppol: odpoveď dodávateľovi nedoručená"
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/account_move.py:0
+msgid ""
+"Peppol Invoice Response prepared for sending: <strong>%(label)s</strong> "
+"(%(code)s) — %(link)s."
+msgstr "Odpoveď Peppol pripravená na odoslanie: <strong>%(label)s</strong> (%(code)s) — %(link)s."

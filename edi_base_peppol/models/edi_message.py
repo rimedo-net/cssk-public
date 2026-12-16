@@ -97,25 +97,26 @@ class EdiMessage(models.Model):
         return self.env.ref("base.user_admin", raise_if_not_found=False) or self.env.user
 
     @api.model
-    def _peppol_flag_document(self, move, body, reason):
-        """Post ``body`` on ``move`` and give its author one open To-Do.
+    def _peppol_flag_document(self, move, body, reason, summary=None, recipient=None):
+        """Post ``body`` on ``move`` and give its author (or ``recipient``) one
+        open To-Do.
 
         Never raises: whoever calls it is recording an outcome (often the send
         cron), and a failure to tell must not undo that.
         """
-        summary = _("Peppol: e-invoice not delivered")
+        summary = summary or _("Peppol: e-invoice not delivered")
         try:
             with self.env.cr.savepoint():
                 move = move.sudo()
                 move.message_post(body=body)
-                user = self._peppol_document_owner(move)
+                recipient = recipient or self._peppol_document_owner(move)
                 open_todo = move.activity_ids.filtered(lambda a: a.summary == summary)
                 if open_todo:
                     open_todo[:1].note = reason
                 else:
                     move.activity_schedule(
                         "mail.mail_activity_data_todo",
-                        summary=summary, note=reason, user_id=user.id,
+                        summary=summary, note=reason, user_id=recipient.id,
                     )
         except Exception:  # noqa: BLE001
             _logger.exception("Could not flag the Peppol problem on %s", move)
@@ -131,7 +132,15 @@ class EdiMessage(models.Model):
         body = Markup(_(
             "Peppol: %(link)s was <strong>not delivered</strong>: %(reason)s"
         )) % {"link": link, "reason": reason}
-        self._peppol_flag_document(move, body, reason)
+        # not "user": _() would take the language from a local of that name
+        summary = recipient = None
+        if self.message_type == "InvoiceResponse":
+            # a response to the supplier: for whoever sent it, if somebody did
+            summary = _("Peppol: response to the supplier not delivered")
+            sender = self.create_uid
+            if sender.active and not sender.share and sender.id != SUPERUSER_ID:
+                recipient = sender
+        self._peppol_flag_document(move, body, reason, summary=summary, recipient=recipient)
 
     # ------------------------------------------------------------------
     # Sending a refused document again

@@ -863,3 +863,17 @@ msgstr ""
 #: code:addons/edi_base_peppol/models/account_move.py:0
 msgid "Set the customer first."
 msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/edi_message.py:0
+msgid "Peppol: response to the supplier not delivered"
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/account_move.py:0
+msgid ""
+"Peppol Invoice Response prepared for sending: <strong>%(label)s</strong> "
+"(%(code)s) — %(link)s."
+msgstr ""
