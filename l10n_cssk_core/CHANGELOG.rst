@@ -28,6 +28,14 @@ Fixed
   country: Odoo drops a string domain when it copies a field into a related
   one.
 
+[18.0.1.18.1] — 2026-12-16
+--------------------------
+
+Fixed
+~~~~~
+
+- *Taxable Supply Date* on the invoice is translated into Slovak.
+
 [18.0.1.18.0] — 2026-12-15
 --------------------------
 

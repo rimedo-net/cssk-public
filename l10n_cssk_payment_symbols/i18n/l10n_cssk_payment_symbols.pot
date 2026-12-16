@@ -16,6 +16,7 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: l10n_cssk_payment_symbols
+#. odoo-python
 #: code:addons/l10n_cssk_payment_symbols/models/account_move.py:0
 #: code:addons/l10n_cssk_payment_symbols/models/account_payment.py:0
 msgid "%(label)s must be at most %(size)s digits (got %(value)r)."

@@ -1334,6 +1334,8 @@ msgid ""
 msgstr "Daňové identifikačné číslo. Hodnoty tu budú overené podľa formátu krajiny. Pomocou „/“ môžete označiť, že partner nie je platiteľom dane."
 
 #. module: l10n_cssk_core
+#: model:ir.model.fields,field_description:l10n_cssk_core.field_account_bank_statement_line__taxable_supply_date
+#: model:ir.model.fields,field_description:l10n_cssk_core.field_account_move__taxable_supply_date
 #: model_terms:ir.ui.view,arch_db:l10n_cssk_core.view_account_invoice_filter_cssk
 msgid "Taxable Supply Date"
 msgstr "Dátum zdaniteľného plnenia"
