@@ -8,6 +8,17 @@ Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Cha
 [Unreleased]
 ------------
 
+Fixed (19.0.1.10.0)
+~~~~~~~~~~~~~~~~~~~
+
+- **The send cron could transmit a message cancelled after it was read.** It
+  searched the queued messages and sent them without locking the rows, so a
+  cancel in between still went out. Each message is now claimed first
+  (``_edi_claim_for_send``): row locked, state read again, and the document
+  it carries asked whether it may still go (``_edi_send_blocked_reason``, a
+  hook for document families). A row someone else holds, or changed since
+  the run read it, is skipped and looked at again on the next run.
+
 Fixed
 ~~~~~
 
@@ -22,6 +33,36 @@ Fixed
   transaction knows not to here, and in a real cron run it commits each
   message's outcome before the next send (``ir.cron._commit_progress``), so
   a run that dies late keeps what the provider already accepted.
+
+[19.0.1.9.5] — 2026-11-27
+-------------------------
+
+Fixed
+~~~~~
+
+- **A credit note no longer names the customer's bank account as the
+  supplier's.** ``account.move._edi_payment_bank`` took the document's own
+  bank account first, and on a credit note that is the customer's account,
+  the one a refund goes to; the provider INVOIC then carried the customer's
+  IBAN and SWIFT in the supplier block. The document's own account is used
+  only when it is an account of the company; otherwise the company's.
+
+[19.0.1.9.4] — 2026-11-20
+-------------------------
+
+Added
+~~~~~
+
+- **A generated message that must not go out can be cancelled.** *Cancel* on
+  an outbound message, and *Cancel (will not be sent)* in the list's Actions
+  menu, move a message that was never transmitted to the new state
+  *Cancelled*. Neither *Send* nor a bulk send picks it up afterwards. The
+  reason is noted on the message and on the document it was generated for.
+  A message the provider already took cannot be cancelled.
+- Filters *Waiting to Send* (outbound, not yet sent) and *Cancelled* in the
+  message list.
+- ``_edi_supersede_unsent``: a provider module that generates a document
+  again cancels the predecessors nobody sent (``draft`` / ``ready``).
 
 [19.0.1.9.3] — 2026-11-09
 -------------------------
