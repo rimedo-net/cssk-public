@@ -8,6 +8,30 @@ Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Cha
 [Unreleased]
 ------------
 
+Added (19.0.1.10.1)
+~~~~~~~~~~~~~~~~~~~
+
+As on 18.0.1.8.1:
+
+- **Check on Peppol**: a provider-neutral participant lookup (SML, SMP) on the
+  contact and on customer invoices. A Slovak contact whose address is missing
+  or not registered is tried as ``0245:<DIČ>`` and ``9950:SK<DIČ>``, and a hit
+  becomes its Peppol address.
+- **Peppol in the invoice lists**: columns *Customer on Peppol* and *Peppol*,
+  filters and *Group by*.
+- **A failed or rejected e-invoice is said on the invoice**: the reason in the
+  chatter and one open To-Do for its salesperson. An Invoice Response or MLR
+  with code ``RE`` does the same.
+- A duplicate inbound invoice is stored as an error naming the original.
+- *Send* on a message the access point refused generates the e-invoice anew
+  from the corrected invoice.
+
+Fixed (19.0.1.10.1)
+~~~~~~~~~~~~~~~~~~~
+
+- An e-invoice that cannot be queued (an earlier attempt may already have
+  reached the customer) no longer keeps the invoice from being posted.
+
 Added (19.0.1.10.0)
 ~~~~~~~~~~~~~~~~~~~
 

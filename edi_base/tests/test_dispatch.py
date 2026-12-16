@@ -12,7 +12,7 @@ from unittest.mock import patch
 from odoo import fields
 from odoo.tests.common import TransactionCase
 
-from odoo.addons.edi_base.exceptions import RetryableJobError
+from odoo.addons.edi_base.exceptions import RetryableJobError, SendOutcomeUnknownError
 
 
 class DispatchCase(TransactionCase):
@@ -145,6 +145,47 @@ class TestCronScope(DispatchCase):
         self.assertFalse(
             self._send_raising(RetryableJobError("slow down", seconds=600)),
             "not tried again before the provider said so")
+
+    def test_an_unknown_outcome_is_left_to_a_human(self):
+        """Out, no definite answer: an error with ``send_started_at``, never
+        sent again by the next run, and its document stays locked."""
+        message = self._message("t_cron")
+        self.assertEqual(
+            self._send_raising(SendOutcomeUnknownError("read timeout")), [message.id])
+        self.assertFalse(
+            self._send_raising(SendOutcomeUnknownError("read timeout")))
+        message.invalidate_recordset()
+        self.assertEqual(message.state, "error")
+        self.assertEqual(message.blocking_level, "error")
+        self.assertTrue(message.send_started_at)
+        self.assertIn("read timeout", message.error_message)
+        self.assertTrue(message._edi_was_transmitted(), "it may have arrived")
+
+        message.with_context(edi_resend_confirmed=True).action_send()
+        self.assertEqual(message.state, "queued")
+        self.assertFalse(message.send_started_at)
+
+    def test_a_refused_preflight_sends_nothing(self):
+        message = self._message("t_cron")
+
+        def refuse(self_):
+            raise RuntimeError("wrong environment")
+
+        with patch("odoo.addons.edi_base.models.edi_connector_mixin"
+                   ".EdiConnectorMixin._edi_preflight_send", refuse):
+            sent = self._send_raising(RetryableJobError("not asked"))
+        message.invalidate_recordset()
+        self.assertEqual(sent, [])
+        self.assertEqual(message.state, "queued")
+        self.assertEqual(message.send_attempt_count, 0)
+        self.assertIn("wrong environment", message.error_message)
+
+    def test_a_refused_document_was_not_transmitted(self):
+        message = self._message("t_cron")
+        message.write({"state": "error", "provider_interchange_id": "77"})
+        self.assertTrue(message._edi_was_transmitted())
+        message.delivery_refused = True
+        self.assertFalse(message._edi_was_transmitted())
 
     def test_temporary_failures_are_not_retried_for_ever(self):
         message = self._message("t_cron")

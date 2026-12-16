@@ -550,10 +550,10 @@ msgstr "Neodesláno přes Peppol: %s"
 #. odoo-python
 #: code:addons/edi_base_peppol/models/account_move.py:0
 msgid ""
-"Not sent via Peppol: the e-invoice could not be generated. %(error)s Correct"
+"Not sent via Peppol: the e-invoice could not be generated or queued. %(error)s Correct"
 " it and use Send via Peppol."
 msgstr ""
-"Neodesláno přes Peppol: e-fakturu se nepodařilo vygenerovat. %(error)s "
+"Neodesláno přes Peppol: e-fakturu se nepodařilo vygenerovat nebo zařadit k odeslání. %(error)s "
 "Opravte ji a použijte Send via Peppol."
 
 #. module: edi_base_peppol

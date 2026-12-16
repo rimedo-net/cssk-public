@@ -499,7 +499,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/edi_base_peppol/models/account_move.py:0
 msgid ""
-"Not sent via Peppol: the e-invoice could not be generated. %(error)s Correct"
+"Not sent via Peppol: the e-invoice could not be generated or queued. %(error)s Correct"
 " it and use Send via Peppol."
 msgstr ""
 
@@ -986,4 +986,340 @@ msgstr ""
 #. odoo-python
 #: code:addons/edi_base_peppol/models/edi_message.py:0
 msgid "The Peppol e-invoice %(link)s was withdrawn and will not be sent. %(reason)s"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.module.module,shortdesc:base.module_edi_base_peppol
+msgid "EDI Base: Peppol BIS 3.0"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.model.fields,field_description:edi_base_peppol.field_res_partner__invoice_sending_method
+msgid "Invoice Sending Method"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.module.module,summary:base.module_edi_base_peppol
+msgid ""
+"Provider-neutral Peppol BIS Billing 3.0: send/receive invoices and credit "
+"notes, and business responses (MLR / Invoice Response), over any EDI "
+"transport provider"
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/res_partner.py:0
+msgid " and "
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/res_partner.py:0
+msgid ""
+"%(participant)s is registered on Peppol and receives BIS Billing 3.0 "
+"invoices and credit notes."
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/res_partner.py:0
+msgid ""
+"%(participant)s is registered on Peppol but does not receive BIS Billing 3.0"
+" %(missing)s, so sending them will be refused."
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/res_partner.py:0
+msgid ""
+"%s has neither a Peppol address nor a Slovak VAT number / DIČ to look up. "
+"Set the Peppol e-address (EAS) and Peppol Endpoint first."
+msgstr ""
+
+#. module: edi_base_peppol
+#: model_terms:ir.ui.view,arch_db:edi_base_peppol.view_partner_form_peppol_smp
+msgid ""
+"Ask the Peppol network whether this contact is registered and receives "
+"e-invoices. Without a Peppol address, the Slovak VAT number / DIČ is looked "
+"up."
+msgstr ""
+
+#. module: edi_base_peppol
+#: model_terms:ir.ui.view,arch_db:edi_base_peppol.view_partner_form_peppol_smp
+msgid "Check on Peppol"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.model.fields,field_description:edi_base_peppol.field_res_partner__peppol_smp_participant
+#: model:ir.model.fields,field_description:edi_base_peppol.field_res_users__peppol_smp_participant
+msgid "Checked Peppol address"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.model.fields,field_description:edi_base_peppol.field_res_partner__peppol_smp_checked_on
+#: model:ir.model.fields,field_description:edi_base_peppol.field_res_users__peppol_smp_checked_on
+msgid "Checked on Peppol"
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/res_partner.py:0
+msgid ""
+"Could not check %(partner)s on the Peppol network:\n"
+"\n"
+"%(error)s"
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/res_partner.py:0
+msgid "It does not receive Invoice Responses."
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/res_partner.py:0
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__res_partner__peppol_smp_state__not_registered
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__res_partner__peppol_smp_status__not_registered
+msgid "Not on Peppol"
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/res_partner.py:0
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__res_partner__peppol_smp_state__no_billing
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__res_partner__peppol_smp_status__no_billing
+msgid "On Peppol, but not for BIS3 invoices"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.model,name:edi_base_peppol.model_edi_peppol_smp
+msgid "Peppol SML/SMP participant lookup"
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/res_partner.py:0
+msgid ""
+"Peppol address set to %(new)s: the Peppol network has this contact "
+"registered under it (previously: %(old)s)."
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.model.fields,field_description:edi_base_peppol.field_res_partner__peppol_smp_state
+#: model:ir.model.fields,field_description:edi_base_peppol.field_res_users__peppol_smp_state
+msgid "Peppol network check"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.model.fields,field_description:edi_base_peppol.field_res_partner__peppol_smp_status
+#: model:ir.model.fields,field_description:edi_base_peppol.field_res_users__peppol_smp_status
+msgid "Peppol network status"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__res_partner__peppol_smp_state__valid
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__res_partner__peppol_smp_status__valid
+msgid "Receives e-invoices"
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/res_partner.py:0
+msgid "Receives e-invoices on Peppol"
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/peppol_smp.py:0
+msgid "The DNS-over-HTTPS resolver %(url)s did not answer: %(error)s"
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/peppol_smp.py:0
+msgid "The DNS-over-HTTPS resolver answered with DNS status %s."
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/peppol_smp.py:0
+msgid "The Peppol SML (DNS) did not answer: %s"
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/res_partner.py:0
+msgid ""
+"The Peppol network does not know %(tried)s, so Peppol cannot deliver to this"
+" contact. Either it has not registered yet, or it is registered under "
+"another address — ask for it."
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.model.fields,help:edi_base_peppol.field_res_partner__peppol_smp_state
+#: model:ir.model.fields,help:edi_base_peppol.field_res_users__peppol_smp_state
+msgid ""
+"The answer the Peppol network gave the last time this contact was checked."
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/res_partner.py:0
+msgid "The contact's Peppol address was changed to %s."
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.model.fields,help:edi_base_peppol.field_res_partner__peppol_smp_status
+#: model:ir.model.fields,help:edi_base_peppol.field_res_users__peppol_smp_status
+msgid ""
+"The last network answer, shown only while it still describes the contact's "
+"current Peppol address."
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/peppol_smp.py:0
+msgid "The participant's SMP %(url)s answered HTTP %(status)s."
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/peppol_smp.py:0
+msgid "The participant's SMP %(url)s did not answer: %(error)s"
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/peppol_smp.py:0
+msgid "The participant's SMP answered something that is not XML."
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/res_partner.py:0
+msgid "credit notes"
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/res_partner.py:0
+msgid "invoices"
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/res_partner.py:0
+msgid "none"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.model.fields,field_description:edi_base_peppol.field_account_bank_statement_line__peppol_partner_smp_status
+#: model:ir.model.fields,field_description:edi_base_peppol.field_account_move__peppol_partner_smp_status
+msgid "Customer on Peppol"
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/account_move.py:0
+msgid "Set the customer first."
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__account_move__peppol_state__draft
+msgid "Draft"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__account_move__peppol_state__ready
+msgid "Ready"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__account_move__peppol_state__queued
+msgid "Queued"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__account_move__peppol_state__sent
+msgid "Sent"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__account_move__peppol_state__received
+msgid "Received"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__account_move__peppol_state__error
+msgid "Error"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__account_move__peppol_state__done
+msgid "Done"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.model.fields,field_description:edi_base_peppol.field_account_move__peppol_state
+#: model_terms:ir.ui.view,arch_db:edi_base_peppol.view_account_invoice_filter_peppol
+msgid "Peppol"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model_terms:ir.ui.view,arch_db:edi_base_peppol.view_account_invoice_filter_peppol
+msgid "Peppol: in progress"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model_terms:ir.ui.view,arch_db:edi_base_peppol.view_account_invoice_filter_peppol
+msgid "Peppol: delivered / received"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model_terms:ir.ui.view,arch_db:edi_base_peppol.view_account_invoice_filter_peppol
+msgid "Peppol: error"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.model.fields,help:edi_base_peppol.field_account_move__peppol_state
+msgid ""
+"State of the latest Peppol message of this document: the one sent for a "
+"customer invoice or credit note, the one received for a vendor bill. Stored "
+"so the invoice lists can show, filter and group by it."
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/edi_message.py:0
+msgid "Peppol: %(link)s was <strong>not delivered</strong>: %(reason)s"
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/edi_message.py:0
+msgid "Peppol: e-invoice not delivered"
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/edi_message.py:0
+msgid "The customer rejected %(name)s: %(reason)s"
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/edi_message.py:0
+msgid "The receiver's access point rejected %(name)s: %(reason)s"
+msgstr ""
+
+#. module: edi_base_peppol
+#. odoo-python
+#: code:addons/edi_base_peppol/models/edi_message.py:0
+msgid "no details"
+msgstr ""
+
+#. module: edi_base_peppol
+#: model:ir.model.fields.selection,name:edi_base_peppol.selection__account_move__peppol_state__cancelled
+msgid "Cancelled"
 msgstr ""

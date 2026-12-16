@@ -8,6 +8,38 @@ Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Cha
 [Unreleased]
 ------------
 
+Added (19.0.1.10.1)
+~~~~~~~~~~~~~~~~~~~
+
+As on 18.0.1.10.1:
+
+- ``edi.connector.mixin._edi_preflight_send()``: the send cron asks each
+  connector once per run and company, outside any savepoint, whether it may
+  send at all. A refusal leaves every message *Queued* with the reason.
+- ``SendOutcomeUnknownError``: a connector raises it when a request went out
+  without a definite answer. The message becomes an error with *Outcome
+  Unknown Since* and is never retried by itself.
+- **Send again only after a confirmation.** *Send* on a message that may
+  already have left (outcome unknown, or accepted by the access point) opens
+  the send wizard, which asks to confirm that the document was not received;
+  the chatter records who confirmed. One the access point definitively refused
+  (``delivery_refused``) needs no confirmation and does not count as
+  transmitted.
+- A package whose provider id is already stored is skipped, and where
+  ``_inbound_keep_duplicate`` says so a duplicate is stored as an error naming
+  the original instead of only being logged.
+- ``data/neutralize.sql``: on a copy of production the send cron is off and
+  what was ready or queued goes back to draft.
+
+Fixed (19.0.1.10.1)
+~~~~~~~~~~~~~~~~~~~
+
+- An upgrade no longer switches the send cron back on (``noupdate``).
+
+Not carried over from 18.0: the state *Sending*. Here each outcome is committed
+before the next send, and a connector with an idempotency key (iPoštár) makes a
+repeated transmission harmless.
+
 Fixed (19.0.1.10.0)
 ~~~~~~~~~~~~~~~~~~~
 

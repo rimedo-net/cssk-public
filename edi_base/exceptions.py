@@ -33,3 +33,15 @@ except ImportError:  # pragma: no cover - the queue-free deployment
             super().__init__(msg)
             self.seconds = seconds
             self.ignore_retry = ignore_retry
+
+
+class SendOutcomeUnknownError(Exception):
+    """The document may or may not have reached the access point.
+
+    Raised by a connector when the request went out but no definite answer
+    came back (a read timeout, a 500/502/504). Neither retryable nor a plain
+    failure: sending again could deliver the document twice, and calling it
+    failed would unlock the business document. The send cron turns it into an
+    error with ``send_started_at`` set, so a human checks the provider's
+    portal first.
+    """

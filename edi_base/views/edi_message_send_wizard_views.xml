@@ -15,6 +15,24 @@
                     <field name="sendable_count" nolabel="1" class="oe_inline"/> message(s) will be
                     queued for sending.
                 </div>
+                <div invisible="not confirm_count" class="alert alert-danger" role="alert">
+                    <strong><field name="confirm_count" nolabel="1" class="oe_inline"/> message(s)
+                    may already have been received</strong>: their sending was started without a
+                    known outcome, or the access point already accepted them. Sending them again
+                    could deliver the same document twice. Check the provider's portal first.
+                </div>
+                <group invisible="not confirm_count">
+                    <field name="confirm_ids" nolabel="1" colspan="2">
+                        <list create="false" delete="false" edit="false">
+                            <field name="name"/>
+                            <field name="provider"/>
+                            <field name="state"/>
+                            <field name="send_started_at"/>
+                            <field name="provider_interchange_id"/>
+                        </list>
+                    </field>
+                    <field name="resend_confirmed"/>
+                </group>
                 <group string="Will be sent" invisible="not sendable_ids">
                     <field name="sendable_ids" nolabel="1" colspan="2">
                         <list create="false" delete="false" edit="false">

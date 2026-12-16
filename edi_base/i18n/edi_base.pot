@@ -786,3 +786,95 @@ msgstr ""
 #: code:addons/edi_base/wizards/edi_message_send_wizard.py:0
 msgid "state '%s'"
 msgstr ""
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/models/edi_message.py:0
+msgid ""
+"%(name)s may already have reached the access point (sending started "
+"%(started)s, provider ID %(provider_id)s). Sending it again could deliver it"
+" twice. Check the provider's portal, then use Send on the EDI message and "
+"confirm that the document was not received."
+msgstr ""
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/wizards/edi_message_send_wizard.py:0
+msgid ""
+"%s of the selected messages may already have been received. Check the "
+"provider's portal and tick the confirmation, or leave them out."
+msgstr ""
+
+#. module: edi_base
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_send_wizard_form
+msgid ""
+": their sending was started without a\n"
+"                    known outcome, or the access point already accepted them. Sending them again\n"
+"                    could deliver the same document twice. Check the provider's portal first."
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message_send_wizard__confirm_count
+msgid "Confirm Count"
+msgstr ""
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/models/edi_message.py:0
+msgid ""
+"Duplicate: the same document (%(kind)s %(number)s from %(sender)s to "
+"%(receiver)s) was already received as EDI message %(message)s (id %(id)s). "
+"This copy is kept for the record; nothing was created from it. Reprocess it "
+"only if it is in fact a different document."
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message_send_wizard__resend_confirmed
+msgid ""
+"I checked in the provider's portal that these documents were not received"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message_send_wizard__confirm_ids
+msgid "May already have been received"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,help:edi_base.field_edi_message_send_wizard__confirm_ids
+msgid ""
+"Messages whose sending was started (outcome unknown) or that the access "
+"point already accepted. Sending them again could deliver them twice."
+msgstr ""
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/models/edi_message.py:0
+msgid ""
+"Sent again by %(user)s on %(date)s UTC, after confirming in the provider's "
+"portal that the document had not been received (sending started %(started)s,"
+" provider ID %(provider_id)s)."
+msgstr ""
+
+#. module: edi_base
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_send_wizard_form
+msgid ""
+"message(s)\n"
+"                    may already have been received"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__send_started_at
+msgid "Outcome Unknown Since"
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,help:edi_base.field_edi_message__send_started_at
+msgid ""
+"When a send went out without a definite answer: it is not known whether the "
+"document reached the access point. Cleared when the message is sent again."
+msgstr ""
+
+#. module: edi_base
+#: model:ir.model.fields,field_description:edi_base.field_edi_message__delivery_refused
+msgid "Delivery Refused"
+msgstr ""

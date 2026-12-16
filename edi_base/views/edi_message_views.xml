@@ -68,6 +68,7 @@
                             <field name="external_id"/>
                             <field name="customer_ref"/>
                             <field name="provider_interchange_id" readonly="1"/>
+                            <field name="send_started_at" invisible="not send_started_at"/>
                         </group>
                         <group>
                             <field name="transmission_uuid" readonly="1"/>

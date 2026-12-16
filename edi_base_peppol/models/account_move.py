@@ -104,11 +104,34 @@ class AccountMove(models.Model):
         "settings and the customer.")
     peppol_route_reason = fields.Char(
         string="Why", compute="_compute_peppol_active")
+    peppol_partner_smp_status = fields.Selection(
+        related="commercial_partner_id.peppol_smp_status",
+        string="Customer on Peppol")
     peppol_status = fields.Char(
         compute="_compute_peppol_status",
         string="Peppol Status",
         help="State of the most recent outbound Peppol message for this "
         "document.",
+    )
+    peppol_state = fields.Selection(
+        [
+            ("draft", "Draft"),
+            ("ready", "Ready"),
+            ("queued", "Queued"),
+            ("sent", "Sent"),
+            ("received", "Received"),
+            ("error", "Error"),
+            ("done", "Done"),
+            ("cancelled", "Cancelled"),
+        ],
+        string="Peppol",
+        compute="_compute_peppol_state",
+        store=True,
+        index=True,
+        help="State of the latest Peppol message of this document: the one "
+        "sent for a customer invoice or credit note, the one received for a "
+        "vendor bill. Stored so the invoice lists can show, filter and group "
+        "by it.",
     )
     peppol_response = fields.Char(
         string="Peppol Delivery Response",
@@ -368,6 +391,21 @@ class AccountMove(models.Model):
                 )
             )
             move.peppol_status = states.get(outbound[-1].state) if outbound else False
+
+    @api.depends("move_type", "peppol_message_ids.state",
+                 "peppol_message_ids.direction")
+    def _compute_peppol_state(self):
+        # sudo for the same reason as _compute_peppol_status: listing invoices
+        # must not require edi.message access.
+        for move in self:
+            direction = (
+                "in" if move.is_purchase_document(include_receipts=True)
+                else "out"
+            )
+            messages = move.sudo().peppol_message_ids.filtered(
+                lambda m: m.direction == direction
+            ).sorted("id")
+            move.peppol_state = messages[-1:].state or False
 
     # ------------------------------------------------------------------
     # UBL generation
@@ -715,8 +753,8 @@ class AccountMove(models.Model):
         self.ensure_one()
         try:
             self.message_post(body=_(
-                "Not sent via Peppol: the e-invoice could not be generated. "
-                "%(error)s Correct it and use Send via Peppol.",
+                "Not sent via Peppol: the e-invoice could not be generated or "
+                "queued. %(error)s Correct it and use Send via Peppol.",
                 error=str(error)))
             self.activity_schedule(
                 "mail.mail_activity_data_warning",
@@ -737,11 +775,27 @@ class AccountMove(models.Model):
         manual button is the default flow."""
         return self.company_id.sudo().peppol_auto_send
 
+    def _peppol_emit_on_post(self):
+        """Send the document that has just been posted.
+
+        A problem with sending never keeps the invoice from being posted: it
+        is said on the invoice. Not only a UBL that cannot be generated
+        (``_peppol_emit`` reports that itself), but also one that cannot be
+        queued, as when an earlier attempt may already have reached the
+        customer."""
+        self.ensure_one()
+        try:
+            with self.env.cr.savepoint():
+                self._peppol_emit(queue_send=True, raise_on_error=False)
+        except Exception as error:  # noqa: BLE001 - shown on the invoice
+            _logger.warning("Peppol auto-send of %s failed", self.name, exc_info=True)
+            self._peppol_report_auto_send_failure(error)
+
     def action_post(self):
         res = super().action_post()
         for move in self.filtered(lambda m: m._peppol_is_eligible()):
             if move._peppol_auto_send():
-                move._peppol_emit(queue_send=True, raise_on_error=False)
+                move._peppol_emit_on_post()
         for move in self.filtered(lambda m: m._peppol_auto_send()):
             route, reason = move._peppol_route()
             if route == "blocked":
@@ -850,6 +904,18 @@ class AccountMove(models.Model):
                     )
                 )
             move._peppol_emit(queue_send=True)
+
+    def action_peppol_smp_check(self):
+        """Invoice button: check the customer on the Peppol network.
+
+        The same check as on the contact (``res.partner._peppol_smp_check``),
+        so a corrected address lands on the customer and the invoice's route
+        follows it.
+        """
+        self.ensure_one()
+        if not self.partner_id:
+            raise UserError(_("Set the customer first."))
+        return self.partner_id.action_peppol_smp_check()
 
     # ------------------------------------------------------------------
     # Outbound business Invoice Response (buyer accepts/rejects/disputes a
