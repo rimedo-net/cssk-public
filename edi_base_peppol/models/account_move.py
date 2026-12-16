@@ -389,7 +389,9 @@ class AccountMove(models.Model):
                         "(status: %(state)s). Manage it from the linked EDI "
                         "message before re-sending.",
                         name=self.name,
-                        state=msg.state,
+                        state=dict(
+                            msg._fields["state"]._description_selection(self.env)
+                        ).get(msg.state, msg.state),
                     )
                 )
             return msg

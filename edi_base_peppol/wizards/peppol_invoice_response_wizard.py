@@ -17,7 +17,7 @@ class PeppolInvoiceResponseWizard(models.TransientModel):
         PEPPOL_RESPONSE_CODES,
         string="Response",
         required=True,
-        default="RE",
+        # no default: a decision is made, not left as it was found
         help="The business decision to communicate to the supplier: Rejected, "
         "Under query (dispute), Conditionally accepted, Accepted, …",
     )

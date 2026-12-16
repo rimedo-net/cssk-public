@@ -1433,6 +1433,16 @@ class EdiMessage(models.Model):
             return str(exception) or connector._name
         return False
 
+    def _edi_in_company_lang(self):
+        """These messages in the language of their company, when the system
+        handles them: what a cron run writes is read by that company's people,
+        while OdooBot speaks English. Somebody's own click keeps their language."""
+        if not self.env.user._is_superuser():
+            return self
+        company = self.company_id[:1] or self.env.company
+        lang = company.partner_id.lang
+        return self.with_context(lang=lang) if lang else self
+
     @api.model
     def _cron_send_queued(self, limit=100):
         """Send what is ``queued`` for the providers that asked for a cron.
@@ -1462,6 +1472,8 @@ class EdiMessage(models.Model):
         ], limit=limit, order="id")
         refused = {}
         for message in messages:
+            message = message._edi_in_company_lang()
+            self = message.browse()  # _() and the connector speak it too
             # The connector must leave this cursor alone: the outcome is
             # recorded here, around a savepoint a rollback would destroy.
             connector = self.env[message._get_connector_name()].with_context(

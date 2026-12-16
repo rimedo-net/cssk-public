@@ -783,3 +783,9 @@ msgstr ""
 #: code:addons/edi_base/wizards/edi_message_send_wizard.py:0
 msgid "state '%s'"
 msgstr ""
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/models/edi_message.py:0
+msgid "Sent again after the access point refused it (provider ID %s)."
+msgstr ""

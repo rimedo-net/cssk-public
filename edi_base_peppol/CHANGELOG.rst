@@ -8,6 +8,18 @@ Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Cha
 [Unreleased]
 ------------
 
+[18.0.1.8.5] — 2026-12-16
+-------------------------
+
+Fixed
+~~~~~
+
+- **What the send cron writes is in the language of the company**: the
+  error, the history line and the To-Do used to be in OdooBot's English.
+- **Peppol Response…** has no decision filled in; it used to offer *Rejected*.
+- The note that a document is already being sent names its status in the
+  user's language. *Check on Peppol* on an invoice is translated.
+
 [18.0.1.8.4] — 2026-12-16
 -------------------------
 

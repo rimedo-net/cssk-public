@@ -3,7 +3,11 @@
 
 from unittest.mock import patch
 
+import polib
+
 from odoo.tests import new_test_user, tagged
+from odoo.tools import file_open
+from odoo.tools.translate import code_translations
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
@@ -86,6 +90,38 @@ class TestFailureNotice(AccountTestInvoicingCommon):
         self.assertEqual(len(todo), 1)
         self.assertEqual(todo.user_id, self.salesman)
         self.assertIn("SK-R-011", todo.note)
+
+    def test_the_cron_speaks_the_language_of_the_company(self):
+        self.env["res.lang"]._activate_lang("sk_SK")
+        self.env.company.partner_id.lang = "sk_SK"
+        message = self._message(company_id=self.env.company.id)
+
+        def fail(self_, record):
+            raise ValueError("lang %s" % self_.env.lang)
+
+        root = self.env.ref("base.user_root")
+        with patch(SEND, fail, create=True):
+            self.env["edi.message"].with_user(root).with_context(lang="en_US")._cron_send_queued()
+        self.assertEqual(message.state, "error")
+        self.assertEqual(message.error_message, "lang sk_SK")
+        self.assertEqual(self.invoice.activity_ids.mapped("summary"), ["Peppol: e-faktúra nedoručená"])
+
+    def test_every_slovak_text_is_loaded(self):
+        """Odoo merges sk.po with the .pot and drops what the .pot lacks."""
+        for module in ("edi_base", "edi_base_peppol"):
+            with file_open(f"{module}/i18n/sk.po", "rb") as handle:
+                entries = polib.pofile(handle.read().decode())
+            loaded = code_translations.get_python_translations(module, "sk_SK")
+            missing = [
+                entry.msgid for entry in entries
+                if entry.msgstr and not entry.obsolete and "odoo-python" in entry.comment
+                and entry.msgid not in loaded
+            ]
+            self.assertFalse(missing, module)
+
+    def test_the_response_has_no_default(self):
+        wizard = self.env["edi.peppol.invoice.response.wizard"].new({})
+        self.assertFalse(wizard.response_code)
 
     def test_a_failed_response_reaches_whoever_sent_it(self):
         accountant = new_test_user(

@@ -779,6 +779,7 @@ msgstr ""
 "nemá Peppol adresu, vyhľadá sa podľa slovenského IČ DPH / DIČ."
 
 #. module: edi_base_peppol
+#: model_terms:ir.ui.view,arch_db:edi_base_peppol.view_move_form_peppol
 #: model_terms:ir.ui.view,arch_db:edi_base_peppol.view_partner_form_peppol_smp
 msgid "Check on Peppol"
 msgstr "Overiť v Peppol"
@@ -1078,3 +1079,21 @@ msgid ""
 "Peppol Invoice Response prepared for sending: <strong>%(label)s</strong> "
 "(%(code)s) — %(link)s."
 msgstr "Odpoveď Peppol pripravená na odoslanie: <strong>%(label)s</strong> (%(code)s) — %(link)s."
+
+#. module: edi_base_peppol
+#: model_terms:ir.ui.view,arch_db:edi_base_peppol.view_move_form_peppol
+msgid ""
+"Ask the Peppol network whether the customer is registered and receives "
+"e-invoices. Without a Peppol address, the Slovak VAT number / DIČ is looked "
+"up."
+msgstr "Overí v sieti Peppol, či je odberateľ registrovaný a prijíma e-faktúry. Ak nemá Peppol adresu, vyhľadá sa podľa slovenského IČ DPH / DIČ."
+
+#. module: edi_base_peppol
+#: model_terms:ir.ui.view,arch_db:edi_base_peppol.view_move_form_peppol
+msgid "Peppol Messages"
+msgstr "Peppol správy"
+
+#. module: edi_base_peppol
+#: model_terms:ir.ui.view,arch_db:edi_base_peppol.view_move_form_peppol
+msgid "From"
+msgstr "Od"
