@@ -5,7 +5,8 @@
     <!-- Core l10n_sk prints the company registry number as "ID:", and its own
          sk.po translates that as "ID:", so a Slovak invoice never says IČO.
          Print the party's company_registry_label instead (IČO for SK and CZ
-         through l10n_cssk_core, the core label for other countries). -->
+         through l10n_cssk_core, the core label for other countries). The supplier's
+         DIČ it prints as "Tax ID:", untranslated. -->
 
     <!-- Customer: three nodes of the same shape, one per address layout. A spec
          matching several nodes changes only the first, so each is anchored on
@@ -35,6 +36,11 @@
                 <t t-out="company.partner_id.company_registry_label"/>: <span t-field="company.company_registry"/>
             </li>
         </xpath>
+        <xpath expr="//li[span[@t-field='company.income_tax_id']]" position="replace">
+            <li t-if="company.income_tax_id and company.account_fiscal_country_id.code == 'SK'">
+                DIČ: <span t-field="company.income_tax_id"/>
+            </li>
+        </xpath>
         <!-- l10n_sk's own VAT line used to duplicate the one every
              web.external_layout_* already prints, and this template removed
              it. Odoo removed the line itself in 19.0 on 2026-10-14
@@ -50,6 +56,11 @@
         <xpath expr="//div[span[@t-field='company.company_registry']]" position="replace">
             <div t-if="company.company_registry and company.account_fiscal_country_id.code == 'SK'">
                 <t t-out="company.partner_id.company_registry_label"/>: <span t-field="company.company_registry"/>
+            </div>
+        </xpath>
+        <xpath expr="//div[span[@t-field='company.income_tax_id']]" position="replace">
+            <div t-if="company.income_tax_id and company.account_fiscal_country_id.code == 'SK'">
+                DIČ: <span t-field="company.income_tax_id"/>
             </div>
         </xpath>
     </template>

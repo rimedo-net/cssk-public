@@ -58,6 +58,14 @@ Carry-over to 18.0
   again: ported as 18.0.1.0.2. The six "ID:" nodes print
   ``company_registry_label`` on 18.0 as well.
 
+[19.0.1.1.1] — 2026-12-16
+-------------------------
+
+Fixed
+~~~~~
+
+- The supplier's tax number in the document header says *DIČ*, not *Tax ID*.
+
 [19.0.1.1.0] — 2026-11-09
 -------------------------
 

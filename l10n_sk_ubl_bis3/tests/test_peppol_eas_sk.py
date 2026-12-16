@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """The Slovak Peppol participant identifier is 0245 + DIČ, not 9950 + IČ DPH."""
 
-from odoo.tests import TransactionCase, tagged
+from odoo.tests import Form, TransactionCase, tagged
 
 
 @tagged('post_install', '-at_install')
@@ -82,6 +82,25 @@ class TestSlovakPeppolEas(TransactionCase):
         partner.peppol_eas = '9950'
         partner.l10n_sk_dic = "1111111111"
         self.assertEqual(partner.peppol_eas, '9950')
+
+    def test_the_form_fills_the_country_before_the_dic(self):
+        for vat in (False, "SK2020317068"):
+            with Form(self.env['res.partner']) as form:
+                form.name = "SK Firma s.r.o."
+                form.country_id = self.sk
+                if vat:
+                    form.vat = vat
+                form.l10n_sk_dic = "2020317068"
+            self.assertEqual(
+                (form.record.peppol_eas, form.record.peppol_endpoint),
+                ('0245', "2020317068"), vat)
+
+    def test_a_saved_contact_without_a_number_gets_the_dic(self):
+        partner = self._partner()
+        self.assertEqual((partner.peppol_eas, partner.peppol_endpoint), ('9950', False))
+        partner.l10n_sk_dic = "2020317068"
+        self.assertEqual(
+            (partner.peppol_eas, partner.peppol_endpoint), ('0245', "2020317068"))
 
     def test_the_core_mapping_is_left_alone(self):
         """EAS_MAPPING is a module-global, imported once per PROCESS. Editing

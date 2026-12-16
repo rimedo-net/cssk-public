@@ -264,6 +264,16 @@ class ResPartner(models.Model):
             ).action_l10n_sk_adopt_dic_participant()
         return res
 
+    def _l10n_sk_9950_is_default(self):
+        """9950 with no endpoint, or with core's own one on a contact that is
+        not saved yet: nobody is registered under it."""
+        self.ensure_one()
+        endpoint = (self.peppol_endpoint or '').strip().upper()
+        derived = (self.vat or '').strip().upper().replace(' ', '')
+        if self._origin:
+            return not endpoint and not derived
+        return endpoint in ('', derived)
+
     def _peppol_eas_endpoint_depends(self):
         # EXTENDS 'account_edi_ubl_cii' - the endpoint now moves with the DIČ.
         return super()._peppol_eas_endpoint_depends() + ['l10n_sk_dic']
@@ -300,4 +310,17 @@ class ResPartner(models.Model):
             # one is empty.
             if partner._l10n_sk_get_dic():
                 partner.peppol_eas = '0245'
+        # In the form the country is filled in before the DIČ, so 9950 is there
+        # already, put there by core and chosen by nobody. While nothing is
+        # published under it, the DIČ takes over.
+        for partner in self - eligible:
+            dic = partner._l10n_sk_get_dic()
+            if (
+                dic and partner.peppol_eas == '9950'
+                and partner._deduce_country_code() == 'SK'
+                and partner._l10n_sk_9950_is_default()
+            ):
+                partner.peppol_eas = '0245'
+                # reading the endpoint above has computed it already
+                partner.peppol_endpoint = sanitize_peppol_endpoint(dic, '0245')
         return
