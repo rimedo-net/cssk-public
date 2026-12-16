@@ -55,6 +55,9 @@ class TestFailureNotice(AccountTestInvoicingCommon):
         super().setUp()
         self.invoice = self.init_invoice("out_invoice", amounts=[100], post=True)
         self.invoice.invoice_user_id = self.salesman
+        # The buyer answers from their own address (INVOICE_RESPONSE).
+        self.invoice.partner_id.write({
+            "peppol_eas": "0245", "peppol_endpoint": "9999999999"})
 
     def _message(self, state="queued", **vals):
         return self.env["edi.message"].sudo().create(dict({

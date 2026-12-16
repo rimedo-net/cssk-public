@@ -648,7 +648,14 @@ class AccountMove(models.Model):
                     )
                 )
             return msg
-        if msg and msg.state in ("queued", "sent"):
+        provider = self._peppol_provider()
+        # Handed to a sandbox that is no longer in use: its answer may never
+        # be asked for, and it reached nobody.
+        left_sandbox = (
+            msg.state == "sent" and msg.is_test_mode
+            and msg.provider_mode != msg._edi_default_provider_mode(provider)
+        )
+        if msg.state in ("queued", "sent") and not left_sandbox:
             if raise_on_error:
                 raise UserError(
                     _(
@@ -661,7 +668,6 @@ class AccountMove(models.Model):
                 )
             return msg
 
-        provider = self._peppol_provider()
         try:
             xml_bytes, filename = self._peppol_generate_ubl()
             embedded, skipped = self._peppol_attachments_to_embed(
@@ -691,16 +697,24 @@ class AccountMove(models.Model):
             # transport and in the mode (test / production) in force now, not
             # the ones of the first attempt — or a document once prepared in
             # a sandbox could never reach production.
-            msg.write(
-                {
-                    "name": filename,
-                    "state": "ready",
-                    "error_message": False,
-                    "blocking_level": False,
-                    "provider": provider,
-                    "provider_mode": msg._edi_default_provider_mode(provider),
-                }
-            )
+            vals = {
+                "name": filename,
+                "state": "ready",
+                "error_message": False,
+                "blocking_level": False,
+                "provider": provider,
+                "provider_mode": msg._edi_default_provider_mode(provider),
+            }
+            if msg.is_test_mode:
+                # What the sandbox said is not about this submission: with
+                # its id kept, the send would be refused as a possible
+                # second delivery.
+                vals.update(
+                    provider_interchange_id=False,
+                    send_started_at=False,
+                    delivery_refused=False,
+                )
+            msg.write(vals)
         else:
             msg = self.env["edi.message"].sudo().create(
                 {

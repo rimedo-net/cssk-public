@@ -106,8 +106,8 @@ class TestPeppolWithdraw(AccountTestInvoicingCommon):
         move = self._invoice()
         message = self._message(move, "error", provider_interchange_id="P1",
                                 error_message="delivery_failed")
-        move.button_draft()
-        self.assertEqual(move.state, "draft")
+        # The check of this module; another one may hold such an invoice back.
+        move._check_draftable()
         self.assertEqual(message.state, "error")
 
     def test_an_invoice_response_on_a_vendor_bill_is_not_touched(self):

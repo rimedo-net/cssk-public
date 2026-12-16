@@ -42,12 +42,12 @@ class TestPeppolInboundDedup(TransactionCase):
     def _doc(sender, doc_id, root="Invoice", receiver=US):
         return UBL.format(root=root, doc_id=doc_id, sender=sender, receiver=receiver)
 
-    def _poll(self, *documents):
+    def _poll(self, *documents, first=1):
         """Poll ``documents`` (UBL strings) in one run; return the raw_ids
-        acknowledged."""
+        acknowledged. The packages are numbered from ``first``."""
         packages = [
             {"name": "doc-%d.xml" % n, "raw_id": "R%d" % n, "xml_content": xml}
-            for n, xml in enumerate(documents, start=1)
+            for n, xml in enumerate(documents, start=first)
         ]
         acked = []
         connector = type(self.env["edi.connector.mixin"])
@@ -99,6 +99,6 @@ class TestPeppolInboundDedup(TransactionCase):
         no_sender = UBL.format(root="Invoice", doc_id="2026009", sender="",
                                receiver=US)
         self._poll(no_sender)
-        acked = self._poll(no_sender)
+        acked = self._poll(no_sender, first=2)
         self.assertEqual(len(self._stored("2026009")), 2)
-        self.assertEqual(acked, ["R1"])
+        self.assertEqual(acked, ["R2"])

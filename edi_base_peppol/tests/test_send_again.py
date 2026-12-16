@@ -97,6 +97,25 @@ class TestSendAgain(AccountTestInvoicingCommon):
         self.assertEqual(message.state, "queued")
         self.assertIn("2", message.message_xml)
 
+    def test_what_only_a_sandbox_took_goes_out_for_real(self):
+        """Delivered in the sandbox, or handed to it and never answered: once
+        production is in use the invoice is sent as if for the first time."""
+        Message = type(self.env["edi.message"])
+        for state in ("done", "sent"):
+            invoice = self.init_invoice("out_invoice", amounts=[100], post=True).sudo()
+            invoice._peppol_emit()
+            message = self._out(invoice)
+            message.write({"state": state, "provider_mode": "sandbox",
+                           "provider_interchange_id": "9"})
+            message.is_test_mode = True
+            with patch.object(Message, "_edi_default_provider_mode",
+                              lambda self_, provider: "production"):
+                invoice.action_peppol_send()
+            self.assertEqual(self._out(invoice), message, state)
+            self.assertEqual(message.state, "queued", state)
+            self.assertEqual(message.provider_mode, "production", state)
+            self.assertFalse(message.provider_interchange_id, state)
+
     def test_an_invoice_in_doubt_does_not_fail_on_posting(self):
         """What may have left is not sent again, but does not block posting."""
         invoice = self.init_invoice("out_invoice", amounts=[100], post=True).sudo()
