@@ -87,6 +87,31 @@ class TestFailureNotice(AccountTestInvoicingCommon):
         self.assertEqual(todo.user_id, self.salesman)
         self.assertIn("SK-R-011", todo.note)
 
+    def test_a_failed_response_reaches_whoever_sent_it(self):
+        accountant = new_test_user(
+            self.env, login="p0_accountant", name="Accountant",
+            groups="base.group_user,account.group_account_invoice",
+            company_id=self.env.company.id)
+        vals = {
+            "name": "ir.xml", "provider": "t_fail", "doc_family": "peppol", "direction": "out",
+            "state": "queued", "peppol_move_id": self.invoice.id,
+            "message_xml": INVOICE_RESPONSE % {"code": "RE", "ref": self.invoice.name}}
+        summary = "Peppol: response to the supplier not delivered"
+        response = self.env["edi.message"].with_user(accountant).sudo().create(vals)
+        self.assertEqual(response.message_type, "InvoiceResponse")
+        response.with_user(self.env.ref("base.user_root")).write(
+            {"state": "error", "error_message": "iPoštár: 422"})
+        todo = self.invoice.activity_ids.filtered(lambda a: a.summary == summary)
+        self.assertEqual(todo.user_id, accountant)
+        self.assertIn("422", todo.note)
+        self.assertFalse(self._todo(), "not called an e-invoice")
+        todo.unlink()
+        # an automatic one was sent by nobody: the owner of the document
+        automatic = self.env["edi.message"].with_user(self.env.ref("base.user_root")).create(vals)
+        automatic.write({"state": "error", "error_message": "iPoštár: 500"})
+        todo = self.invoice.activity_ids.filtered(lambda a: a.summary == summary)
+        self.assertEqual(todo.user_id, self.salesman)
+
     def test_an_unknown_outcome_reaches_the_invoice(self):
         from odoo.addons.edi_base.exceptions import SendOutcomeUnknownError
 

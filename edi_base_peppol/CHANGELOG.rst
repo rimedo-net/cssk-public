@@ -8,6 +8,17 @@ Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Cha
 [Unreleased]
 ------------
 
+[19.0.1.10.3] — 2026-12-16
+--------------------------
+
+Fixed
+~~~~~
+
+- **A response to the supplier that did not leave** is told to whoever sent
+  it, under its own name; it used to be "e-invoice not delivered" for the
+  salesperson of the bill. While queued, the history says the response is
+  prepared for sending, with its name in the user's language.
+
 Added (19.0.1.10.1)
 ~~~~~~~~~~~~~~~~~~~
 

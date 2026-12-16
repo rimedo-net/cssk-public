@@ -1108,9 +1108,10 @@ class AccountMove(models.Model):
             self.sudo()._peppol_send(msg)
 
         self.peppol_ir_sent_status = code
-        label = dict(self._fields["peppol_ir_sent_status"].selection).get(
-            code, code
-        )
+        label = dict(
+            self._fields["peppol_ir_sent_status"]._description_selection(self.env)
+        ).get(code, code)
+        sent = msg.state in ("sent", "done")
         link = Markup(
             '<a href="#" data-oe-model="edi.message" data-oe-id="%d">%s</a>'
         ) % (msg.id, escape(msg.name))
@@ -1119,6 +1120,9 @@ class AccountMove(models.Model):
                 _(
                     "Peppol Invoice Response sent: <strong>%(label)s</strong> "
                     "(%(code)s) — %(link)s."
+                ) if sent else _(
+                    "Peppol Invoice Response prepared for sending: "
+                    "<strong>%(label)s</strong> (%(code)s) — %(link)s."
                 )
             )
             % {"label": label or "", "code": code, "link": link},
