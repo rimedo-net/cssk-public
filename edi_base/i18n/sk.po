@@ -84,6 +84,7 @@ msgid "Bulk-queue selected EDI messages for sending"
 msgstr "Hromadne zaradiť vybrané EDI správy na odoslanie"
 
 #. module: edi_base
+#: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_form
 #: model_terms:ir.ui.view,arch_db:edi_base.view_edi_message_send_wizard_form
 msgid "Cancel"
 msgstr "Zrušiť"
@@ -923,3 +924,9 @@ msgstr "Doručenie odmietnuté"
 #: code:addons/edi_base/models/edi_message.py:0
 msgid "Outcome unknown: the document was changed by someone else while it was being sent, so the provider's answer could not be stored. It may have been delivered: check the provider's portal."
 msgstr "Výsledok nie je známy: doklad počas odosielania niekto zmenil, preto sa odpoveď poskytovateľa nedala uložiť. Doklad mohol byť doručený, overte to na portáli poskytovateľa."
+
+#. module: edi_base
+#. odoo-python
+#: code:addons/edi_base/models/edi_message.py:0
+msgid "Sent again after the access point refused it (provider ID %s)."
+msgstr "Odoslaná znova po odmietnutí doručovateľom (ID u poskytovateľa %s)."

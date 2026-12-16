@@ -124,6 +124,7 @@ class EdiMessage(models.Model):
     def _peppol_notify_failure(self):
         """The message went to ``error``: say so on its document."""
         self.ensure_one()
+        self = self._edi_in_company_lang()
         move = self.peppol_move_id
         link = Markup(
             '<a href="#" data-oe-model="edi.message" data-oe-id="%d">%s</a>'

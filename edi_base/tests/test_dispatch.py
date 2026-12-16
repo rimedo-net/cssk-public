@@ -194,8 +194,8 @@ class TestCronScope(DispatchCase):
                 raise SerializationFailure("still the old snapshot")
 
         with patch.object(type(message), "_set_outcome_unknown", store), \
-                patch.object(type(self.env.cr), "rollback",
-                             lambda cr: calls.append("rollback")):
+                patch.object(self.env.cr, "rollback",  # on the cursor: so does the test case
+                             lambda: calls.append("rollback")):
             message._edi_store_outcome_unknown("read timeout", True)
         self.assertEqual(calls, ["rollback", "store", "rollback", "store"])
 
