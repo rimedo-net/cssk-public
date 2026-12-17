@@ -5,6 +5,15 @@ Changelog
 All notable changes to **edi_ipostar_peppol** are documented here.
 Versioning follows the Odoo manifest (``18.0.x.y.z``); format follows Keep a Changelog.
 
+[18.0.1.4.2] — 2026-12-17
+-------------------------
+
+Fixed
+~~~~~
+
+- Three messages about a send with an unknown outcome or a duplicate were shown in
+  English, their texts were missing in the translation template.
+
 [18.0.1.4.1] — 2026-12-15
 -------------------------
 
