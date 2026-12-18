@@ -6,6 +6,8 @@ import re
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
+from .account_bank_statement_line import _TOKEN_RES
+
 # (field, label, max digits) — VS and SS are 10 digits, KS is 4.
 SYMBOL_SPECS = (
     ("l10n_cssk_variable_symbol", "Variable Symbol", 10),
@@ -21,17 +23,51 @@ def _symbol_digits(value, size=10):
     return re.sub(r"\D", "", value or "")[-size:]
 
 
+# "/SS123/KS0308", "KS 0308": the symbols a payment reference carries next to
+# the variable one. Whole numbers only, "KS2026001" is a document number.
+_OTHER_SYMBOLS_RE = re.compile(
+    r"(?:\bKS[:=]?\s*|/KS/?)(?:\d{1,4}(?!\d))?"
+    r"|(?:\bSS[:=]?\s*|/SS/?)(?:\d{1,10}(?!\d))?",
+    re.IGNORECASE,
+)
+
+
+def _payment_reference_symbol(value):
+    """The variable symbol a payment reference asks for: its VS token when it
+    has one ("/VS2026000101/SS/KS0308"), otherwise its digits without the
+    constant and the specific symbol. Nothing but zeros ("/VS0/SS1/KS") is a
+    bank's way of saying there is none."""
+    value = value or ""
+    token = _TOKEN_RES["variable_symbol"].search(value)
+    symbol = (
+        token.group(1)
+        if token
+        else _symbol_digits(_OTHER_SYMBOLS_RE.sub(" ", value))
+    )
+    return symbol if symbol.strip("0") else ""
+
+
 class AccountMove(models.Model):
     _inherit = "account.move"
 
     l10n_cssk_variable_symbol = fields.Char(
         string="Variable Symbol",
         compute="_compute_l10n_cssk_variable_symbol",
+        inverse="_inverse_l10n_cssk_variable_symbol",
         store=True,
         readonly=False,
         recursive=True,
+        # A duplicate or a reversal gets its own number, hence its own VS;
+        # a copied value would also be taken for a typed one.
+        copy=False,
         help="Variable symbol — pairs the payment with the "
         "invoice (usually the invoice number, digits only).",
+    )
+    l10n_cssk_variable_symbol_manual = fields.Boolean(
+        string="Variable Symbol Set Manually",
+        copy=False,
+        help="Technical: the variable symbol was typed by a user, so it no "
+        "longer follows the document number.",
     )
     l10n_cssk_constant_symbol = fields.Char(
         string="Constant Symbol",
@@ -47,19 +83,74 @@ class AccountMove(models.Model):
         "(used by insurers, leasing companies …). Optional.",
     )
 
+    # ``move_type`` is deliberately not a dependency: switching the type of a
+    # document must not replace its symbol. ``payment_reference`` neither, see
+    # ``_l10n_cssk_fill_empty_variable_symbol``: it concerns vendor documents
+    # only and must not recompute the symbol of an issued invoice.
     @api.depends(
         "name",
         "ref",
-        "payment_reference",
-        "move_type",
         "reversed_entry_id.l10n_cssk_variable_symbol",
         "company_id.l10n_cssk_refund_vs_policy",
     )
     def _compute_l10n_cssk_variable_symbol(self):
         for move in self:
+            current = move.l10n_cssk_variable_symbol
+            # A typed symbol survives posting (which numbers the document)
+            # and any later renumbering.
+            if current and move.l10n_cssk_variable_symbol_manual:
+                continue
+            # Vendor documents: only an empty symbol is filled. A filled one,
+            # typed or not, is replaced neither by a later reference nor by
+            # our own numbering.
+            if current and move.is_purchase_document(include_receipts=True):
+                continue
             move.l10n_cssk_variable_symbol = (
                 move._l10n_cssk_default_variable_symbol()
             )
+
+    @api.onchange("payment_reference")
+    def _onchange_l10n_cssk_payment_reference(self):
+        self._l10n_cssk_fill_empty_variable_symbol()
+
+    def write(self, vals):
+        res = super().write(vals)
+        if vals.get("payment_reference") and "l10n_cssk_variable_symbol" not in vals:
+            self._l10n_cssk_fill_empty_variable_symbol()
+        return res
+
+    def _l10n_cssk_fill_empty_variable_symbol(self):
+        """A payment reference entered later fills an empty symbol of a vendor
+        document, the way the bill reference does."""
+        for move in self:
+            if (
+                not move.l10n_cssk_variable_symbol
+                and move.is_purchase_document(include_receipts=True)
+            ):
+                symbol = move._l10n_cssk_default_variable_symbol()
+                if symbol:
+                    move.l10n_cssk_variable_symbol = symbol
+
+    def _inverse_l10n_cssk_variable_symbol(self):
+        # Runs only on an explicit write/create, never on the compute.
+        self._l10n_cssk_flag_typed_variable_symbol()
+
+    @api.onchange("l10n_cssk_variable_symbol")
+    def _onchange_l10n_cssk_variable_symbol(self):
+        # The inverse runs on save. Until then the flag on the form is all that
+        # keeps the compute from replacing a symbol the user has just typed.
+        self._l10n_cssk_flag_typed_variable_symbol()
+
+    def _l10n_cssk_flag_typed_variable_symbol(self):
+        """A form saves the computed symbol along with the typed values, and an
+        onchange also runs for a symbol the compute has changed. So a symbol
+        counts as typed only when it differs from the default one."""
+        for move in self:
+            symbol = move.l10n_cssk_variable_symbol
+            if not symbol:
+                move.l10n_cssk_variable_symbol_manual = False
+            elif symbol != move._l10n_cssk_default_variable_symbol():
+                move.l10n_cssk_variable_symbol_manual = True
 
     def _l10n_cssk_default_variable_symbol(self):
         self.ensure_one()
@@ -75,11 +166,14 @@ class AccountMove(models.Model):
                 )
             return _symbol_digits(self.name)
         if self.move_type in ("in_invoice", "in_refund", "in_receipt"):
-            # The supplier's payment reference is the VS they asked to be
-            # paid with: a received e-invoice carries it as BT-83 (PaymentID),
-            # often different from the invoice number (BT-1, ``ref``).
-            vs = _symbol_digits(self.payment_reference) or _symbol_digits(self.ref)
-            return vs or False
+            # The payment reference is the symbol the supplier wants to be paid
+            # with: a received e-invoice carries it as BT-83 (PaymentID), often
+            # different from the invoice number (BT-1, ``ref``).
+            return (
+                _payment_reference_symbol(self.payment_reference)
+                or _symbol_digits(self.ref)
+                or False
+            )
         return False
 
     @api.depends("move_type", "company_id.l10n_cssk_default_constant_symbol")

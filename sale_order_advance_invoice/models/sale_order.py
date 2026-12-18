@@ -1,10 +1,12 @@
-import calendar
-from datetime import timedelta
+from collections import Counter
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Command
+from odoo.tools import frozendict
 from odoo.tools.misc import format_date
+
+from ..tools import advance_tax_doc_deadline
 
 
 class SaleOrder(models.Model):
@@ -160,6 +162,16 @@ class SaleOrder(models.Model):
     show_manual_transfer_link = fields.Boolean(
         compute="_compute_show_manual_transfer_link",
     )
+    advance_clearing_transfer_ids = fields.Many2many(
+        "account.move",
+        "sale_order_advance_clearing_transfer_rel",
+        "order_id",
+        "move_id",
+        string="Clearing Transfers",
+        copy=False,
+        help="Entries that moved payments attached with Link Manual Transfer "
+        "from the receivable to the advance clearing account.",
+    )
 
     def _create_advance_invoice_section_line_if_needed(self):
         self.ensure_one()
@@ -197,7 +209,7 @@ class SaleOrder(models.Model):
         self.env['sale.order.line'].with_context(sale_no_log_for_new_lines=True).create({
             'order_id': self.id,
             'product_id': advance_product.id,
-            'product_uom_id': advance_product.uom_id.id,
+            'product_uom': advance_product.uom_id.id,
             'product_uom_qty': 0.0,
             'price_unit': self._get_advance_tracking_line_price_unit(advance_invoice),
             'name': self._get_advance_tracking_line_description(advance_invoice),
@@ -212,17 +224,30 @@ class SaleOrder(models.Model):
     def _get_advance_tracking_line_quantity(self, advance_invoice):
         return 0.0
 
+    def _get_advance_issue_date(self):
+        """The day the advance was requested: its order date, in the user's timezone."""
+        self.ensure_one()
+        stamp = self.date_order or self.create_date
+        return fields.Datetime.context_timestamp(self, stamp).date() if stamp else False
+
     def _get_advance_tracking_line_description(self, advance_invoice):
         env = self.with_context(lang=self.partner_id.lang).env
         tracking_state = self._get_advance_tracking_state(advance_invoice)
+        issue_date = advance_invoice._get_advance_issue_date()
+        issue_date = format_date(env, issue_date) if issue_date else ''
         if tracking_state == 'draft':
             description = env._(
                 "Advance Invoice %(name)s: %(date)s (Draft)",
                 name=advance_invoice.name,
-                date=format_date(env, advance_invoice.create_date.date()) if advance_invoice.create_date else '',
+                date=issue_date,
             )
         elif tracking_state == 'cancel':
             description = env._("Advance Invoice %(name)s (Cancelled)", name=advance_invoice.name)
+        elif issue_date:
+            # When it was requested first, then when (and whether) it was paid.
+            description = env._(
+                "Advance Invoice %(name)s of %(date)s", name=advance_invoice.name, date=issue_date,
+            )
         else:
             description = env._("Advance Invoice %(name)s", name=advance_invoice.name)
 
@@ -287,16 +312,91 @@ class SaleOrder(models.Model):
             empty_sections.with_context(sale_no_log_for_new_lines=True).unlink()
 
     def _get_fallback_provider(self):
+        """Provider for a transaction recorded after the fact: a payment
+        registered by hand or matched from a bank statement, which is a
+        bank transfer as often as not.
+
+        Wire transfer goes first (``payment_custom``, duck-typed since it
+        is not a dependency). A provider with code ``none`` is not an
+        offline provider: Odoo keeps one such placeholder for every
+        provider module that is not installed (SEPA Direct Debit, Stripe,
+        ...), and picking the first of them labelled bank transfers
+        "SEPA Direct Debit". They are the last resort, enabled ones first.
+
+        Providers are readable by administrators only, while the payment is
+        registered by accountants and salespeople: looked up as superuser.
+        """
         self.ensure_one()
-        provider = self.env["payment.provider"].search([
-            ("code", "=", "none"),
-            ("company_id", "=", self.company_id.id),
-        ], limit=1)
+        Provider = self.env["payment.provider"].sudo()
+        company = [("company_id", "=", self.company_id.id)]
+
+        def best(providers):
+            return providers.sorted(
+                lambda p: (p.state != "enabled", p.state != "test", p.sequence, p.id)
+            )[:1]
+
+        if "custom_mode" in Provider._fields:
+            provider = best(Provider.search(company + [
+                ("code", "=", "custom"),
+                ("custom_mode", "=", "wire_transfer"),
+            ]))
+            if provider:
+                return provider
+        provider = best(Provider.search(company + [("code", "=", "none")]))
         if provider:
             return provider
-        return self.env["payment.provider"].search([
-            ("company_id", "=", self.company_id.id),
-        ], limit=1)
+        return best(Provider.search(company))
+
+    def _get_pending_transfer_transaction(self, payment):
+        """The customer's own transfer that ``payment`` settles: an offline
+        (custom provider, e.g. wire transfer) transaction of this order,
+        still draft or pending, not yet tied to a payment, for the same
+        currency and amount. A customer who chose *Wire Transfer* on the
+        portal leaves exactly that behind."""
+        self.ensure_one()
+        if payment.payment_type != "inbound":
+            return self.env["payment.transaction"]
+        return self._open_transfer_transactions().filtered(
+            lambda tx: tx.currency_id == payment.currency_id
+            and not tx.currency_id.compare_amounts(tx.amount, abs(payment.amount))
+        ).sorted("id")[-1:]
+
+    def _open_transfer_transactions(self):
+        """This order's own wire transfers still waiting for money: draft or
+        pending, not tied to a payment, and not shared with another order
+        (a transfer for several orders is not this order's to settle).
+        Cash on Delivery is a custom provider too, but not a transfer."""
+        self.ensure_one()
+        return self.transaction_ids.filtered(
+            lambda tx: tx.state in ("draft", "pending")
+            and tx.provider_code == "custom"
+            and getattr(tx.provider_id, "custom_mode", "wire_transfer") == "wire_transfer"
+            and not tx.payment_id
+            and tx.sale_order_ids == self
+        )
+
+    def _cancel_settled_transfer_transactions(self):
+        """Once the order is fully paid, the offline transactions still
+        waiting for money will never get it: cancel them, or they stay
+        "pending" on the order and in the portal for good.
+
+        Summed from the transactions rather than read from ``amount_paid``,
+        which depends on ``transaction_ids`` only and so is not recomputed
+        when a transaction changes state in the same transaction. Only the
+        order's own transactions count: one shared with other orders pays
+        them too, so its full amount is not this order's."""
+        for order in self:
+            paid = sum(
+                tx.amount for tx in order.transaction_ids
+                if tx.state in ("authorized", "done") and tx.sale_order_ids == order
+            )
+            if order.currency_id.compare_amounts(paid, order.amount_total) < 0:
+                continue
+            leftovers = order._open_transfer_transactions()
+            if leftovers:
+                leftovers.sudo()._set_canceled(
+                    state_message=_("The order was paid by another payment.")
+                )
 
     def _get_payment_method_for_provider(self, provider):
         payment_method = provider.with_context(active_test=False).payment_method_ids[:1]
@@ -313,7 +413,10 @@ class SaleOrder(models.Model):
 
     def _create_transaction_from_payment(self, payment):
         self.ensure_one()
-        provider = payment.payment_method_line_id.payment_provider_id or self._get_fallback_provider()
+        provider = (
+            payment.payment_method_line_id.payment_provider_id.sudo()
+            or self._get_fallback_provider()
+        )
         if not provider:
             raise UserError(_("No payment provider was found to create the transaction link."))
 
@@ -363,7 +466,99 @@ class SaleOrder(models.Model):
                     tx_values["invoice_ids"] = [Command.set(invoices.ids)]
             tx.sudo().write(tx_values)
             return tx
-        return self._create_transaction_from_payment(payment)
+        tx = self._get_pending_transfer_transaction(payment)
+        if tx:
+            # done and already post-processed, as a transaction created
+            # from the payment is: post-processing would create a second
+            # payment for a done transaction without one
+            tx_values = {
+                "payment_id": payment.id,
+                "state": "done",
+                "is_post_processed": True,
+                "last_state_change": fields.Datetime.now(),
+            }
+            if "invoice_ids" in tx._fields:
+                invoices = self.invoice_ids.filtered(
+                    lambda inv: inv.move_type == "out_invoice" and inv.state != "cancel"
+                )
+                if invoices:
+                    tx_values["invoice_ids"] = [Command.set(invoices.ids)]
+            tx.sudo().write(tx_values)
+            # the order's transaction_ids did not change, so nothing that
+            # depends on them (amount_paid, the advance statuses) would be
+            # recomputed: say they did
+            self.modified(["transaction_ids"])
+        else:
+            tx = self._create_transaction_from_payment(payment)
+        self._cancel_settled_transfer_transactions()
+        return tx
+
+    def _move_advance_payment_to_clearing(self, payment):
+        """Carry a payment booked to the customer's receivable over to the
+        advance clearing account, so the tax document meets it there.
+
+        A payment attached with *Link Manual Transfer* was booked before
+        anyone knew it paid an advance, usually to the receivable. Its open
+        receivable leg is cleared by a transfer entry - receivable to
+        clearing - in a miscellaneous journal, and the transfer's clearing
+        leg is what the tax document reconciles with. Returns the posted
+        transfer, or nothing when there is nothing to carry over.
+        """
+        self.ensure_one()
+        company = self.company_id
+        clearing = company.advance_received_account_id
+        if not clearing or payment.destination_account_id == clearing:
+            return self.env["account.move"]
+        open_lines = payment.move_id.line_ids.filtered(
+            lambda line: line.account_id == payment.destination_account_id
+            and not line.reconciled
+        )
+        if not open_lines or payment.move_id.state != "posted":
+            return self.env["account.move"]
+        journal = self.env["account.journal"].search([
+            ("company_id", "=", company.id),
+            ("type", "=", "general"),
+            ("id", "!=", company.advance_invoice_journal_id.id),
+        ], order="sequence, id", limit=1)
+        if not journal:
+            return self.env["account.move"]
+        partner = payment.partner_id.commercial_partner_id
+        label = _("Advance %(name)s: payment %(payment)s to the clearing account",
+                  name=self.name, payment=payment.name)
+        line_vals = []
+        for line in open_lines:
+            common = {
+                "name": label,
+                "partner_id": partner.id,
+                "currency_id": line.currency_id.id,
+            }
+            line_vals += [
+                Command.create(dict(common,
+                    account_id=line.account_id.id,
+                    balance=-line.amount_residual,
+                    amount_currency=-line.amount_residual_currency,
+                )),
+                Command.create(dict(common,
+                    account_id=clearing.id,
+                    balance=line.amount_residual,
+                    amount_currency=line.amount_residual_currency,
+                )),
+            ]
+        transfer = self.env["account.move"].create({
+            "move_type": "entry",
+            "journal_id": journal.id,
+            "date": payment.date,
+            "ref": label,
+            "line_ids": line_vals,
+        })
+        transfer.action_post()
+        for line in open_lines:
+            (line | transfer.line_ids.filtered(
+                lambda l, account=line.account_id: l.account_id == account
+                and not l.reconciled
+            )[:1]).reconcile()
+        self.advance_clearing_transfer_ids = [Command.link(transfer.id)]
+        return transfer
 
     def _get_advance_product(self):
         product_tmpl = self.env.ref(
@@ -391,6 +586,9 @@ class SaleOrder(models.Model):
                 if 'base_unit_count' in ProductTemplate._fields:
                     vals['base_unit_count'] = 0
                 product_tmpl = ProductTemplate.create(vals)
+                created = True
+            else:
+                created = False
 
             self.env['ir.model.data'].sudo().search([
                 ('module', '=', 'sale_order_advance_invoice'),
@@ -402,6 +600,8 @@ class SaleOrder(models.Model):
                 'res_id': product_tmpl.id,
                 'noupdate': True,
             })
+            if created:
+                product_tmpl._advance_load_name_translations()
 
         return product_tmpl.product_variant_id
 
@@ -446,19 +646,38 @@ class SaleOrder(models.Model):
         "transaction_ids.state",
         "transaction_ids.amount",
         "transaction_ids.last_state_change",
+        "transaction_ids.payment_id.date",
     )
     def _compute_advance_invoice_paid_date(self):
+        """The day the money was received: the date of the transaction's
+        payment, and only without one the day the transaction turned done.
+
+        That moment is when someone registered or matched the payment, not
+        when it reached the bank: a transfer that arrived on the 26th and
+        was matched on the 28th must not date the tax document, and with it
+        the VAT liability (§ 19 ods. 4 ZDPH), the 28th."""
+
+        def received(order, tx):
+            if tx.payment_id.date:
+                return tx.payment_id.date
+            # a UTC timestamp: take the day where the user is, not in UTC
+            return tx.last_state_change and fields.Date.context_today(
+                order, tx.last_state_change
+            )
+
         for order in self:
             if not order.is_advance_invoice:
                 order.advance_invoice_paid_date = False
                 continue
-            done = order.transaction_ids.filtered(lambda t: t.state == "done").sorted(
-                "last_state_change", reverse=True
-            )
+            done = order.transaction_ids.filtered(lambda t: t.state == "done")
+            # money in: a refund does not move the day the payment arrived
+            dates = [
+                d for d in (received(order, tx) for tx in done if tx.amount > 0) if d
+            ]
             done_amount = sum(done.mapped("amount"))
             order.advance_invoice_paid_date = (
-                done[0].last_state_change.date()
-                if done and done[0].last_state_change and not order.currency_id.is_zero(done_amount)
+                max(dates)
+                if dates and not order.currency_id.is_zero(done_amount)
                 else False
             )
             parent = order.advance_invoice_parent_order_id
@@ -518,7 +737,7 @@ class SaleOrder(models.Model):
             due_dates = [line["date"] for line in terms.get("line_ids", []) if line.get("date")]
             order.advance_invoice_date_due = max(due_dates) if due_dates else date_ref
 
-    @api.depends("advance_invoice_paid_date", "state")
+    @api.depends("advance_invoice_paid_date", "state", "company_id")
     def _compute_advance_invoice_accounting_date_due(self):
         for order in self:
             paid = order.advance_invoice_paid_date
@@ -542,14 +761,18 @@ class SaleOrder(models.Model):
     def _advance_invoice_tax_doc_deadline(self, paid_date):
         """Statutory deadline to issue the tax document on a received advance.
 
-        Default (shared by the Czech and Slovak rules): the earlier of 15 days
-        after the payment was received and the end of that calendar month.
-        Localizations may override this for country-specific deadlines.
+        * Czech Republic: 15 days from the day the obligation to declare the
+          tax arose, i.e. from the payment - § 28 odst. 8 zákona č. 235/2004 Sb.
+          There is no month-end alternative.
+        * Slovakia: 15 days from the payment *or* the end of the calendar month
+          in which it was received - § 73 ods. 1 písm. b) zákona č. 222/2004
+          Z. z. - so whichever is later. The month-end alternative applies to
+          payments from 1. 1. 2016; before that it was 15 days only.
+
+        Any other country gets the 15 days, which no deadline above undercuts.
         """
         self.ensure_one()
-        last_day = calendar.monthrange(paid_date.year, paid_date.month)[1]
-        end_of_month = paid_date.replace(day=last_day)
-        return min(paid_date + timedelta(days=15), end_of_month)
+        return advance_tax_doc_deadline(self.company_id, paid_date)
 
     def _get_advance_invoice_net_account(self):
         """Net (ex-VAT) received-advance liability account for this advance.
@@ -751,36 +974,136 @@ class SaleOrder(models.Model):
         return sum(docs.mapped('amount_untaxed')) / value
 
     def _advance_deduction_tax_groups(self, advance):
-        """The advance's net amount broken down by the taxes it charged.
+        """The net the advance's posted tax documents declared, by tax.
 
-        Returns ``[(taxes, net), ...]``, in the order the advance lists them. A
-        lump-sum advance has a single group and is unaffected; an itemised one
-        at two VAT rates has two, which is the point: the deduction has to give
-        back exactly the VAT the tax document took.
+        Returns ``[(taxes, net), ...]``, in the order the documents list them.
+        A lump-sum advance has a single group; an itemised one at two VAT
+        rates has two, which is the point: the deduction has to give back
+        exactly the VAT the tax documents took - no more for a part they never
+        covered.
         """
-        groups = {}
-        lines = advance.order_line.filtered(
-            lambda line: not line.display_type and not line.is_advance_tracking
+        return [
+            (taxes, net) for taxes, net, _gross
+            in advance._advance_documented_tax_groups()
+        ]
+
+    def _advance_received_amount(self):
+        """The gross amount actually received on this advance.
+
+        Only settled transactions count: an authorised card payment is not
+        money received, and Odoo's own ``amount_paid`` includes it.
+        """
+        self.ensure_one()
+        return sum(
+            self.transaction_ids.filtered(lambda tx: tx.state == "done").mapped("amount")
         )
-        for line in lines:
+
+    def _advance_documented_tax_groups(self):
+        """``[(taxes, net, gross), ...]`` declared by this advance's tax documents.
+
+        Read from the posted tax-document lines themselves (credit notes on
+        them subtract), never from the advance's own lines: an advance paid
+        or documented only in part has declared only part of its amount.
+        Deductions of a standalone advance on a final invoice are linked to the
+        same order lines with a negative quantity, and are not documents.
+        """
+        self.ensure_one()
+        groups = {}
+        lines = self.order_line.invoice_lines.filtered(
+            lambda line: line.parent_state == "posted"
+            and line.display_type == "product"
+            and (
+                (line.move_id.move_type == "out_invoice" and line.quantity > 0)
+                or line.move_id.move_type == "out_refund"
+            )
+        )
+        for line in lines.sorted(lambda l: (l.move_id.id, l.sequence, l.id)):
+            sign = -1.0 if line.move_id.move_type == "out_refund" else 1.0
             key = tuple(sorted(line.tax_ids.ids))
-            groups.setdefault(key, [line.tax_ids, 0.0])[1] += line.price_subtotal
-        return [(taxes, net) for taxes, net in groups.values()]
+            group = groups.setdefault(key, [line.tax_ids, 0.0, 0.0])
+            group[1] += sign * line.price_subtotal
+            group[2] += sign * line.price_total
+        return [
+            (taxes, net, gross) for taxes, net, gross in groups.values()
+            if not self.currency_id.is_zero(net)
+        ]
+
+    def _advance_deduction_components(self):
+        """What a final invoice deducts for this advance, part by part.
+
+        ``[{"taxes", "amount", "account"}, ...]``, in the advance's currency:
+
+        * one part per tax the posted tax documents charged - their net, on the
+          received-advance account, with those taxes, so the VAT declared on
+          the payment is given back (CZ § 37a zákona o DPH);
+        * then whatever was received but no tax document covers yet - gross,
+          without VAT and without an account (the product's own), so the final
+          invoice charges the VAT on that part itself.
+
+        ``amount`` is the unit price of the deduction line: at taxes included
+        in the price that includes them, see ``_advance_deduction_price``.
+
+        An advance received only in part is deducted only for that part; one
+        with nothing received is not deducted at all. Without a received-
+        advance account configured, everything received is deducted gross.
+        """
+        self.ensure_one()
+        currency = self.currency_id
+        net_account = self._get_advance_invoice_net_account()
+        groups = self._advance_documented_tax_groups() if net_account else []
+        components = [
+            {
+                "taxes": taxes,
+                "amount": self._advance_deduction_price(taxes, net),
+                "account": net_account,
+            }
+            for taxes, net, _gross in groups
+        ]
+        documented = sum(gross for _taxes, _net, gross in groups)
+        remainder = currency.round(self._advance_received_amount() - documented)
+        if currency.compare_amounts(remainder, 0.0) > 0:
+            components.append({
+                "taxes": self.env["account.tax"],
+                "amount": remainder,
+                "account": False,
+            })
+        return components
+
+    def _advance_deduction_price(self, taxes, net):
+        """The unit price that gives ``net`` at ``taxes``: with the taxes that
+        are included in the price, without the others."""
+        self.ensure_one()
+        taxes = taxes.flatten_taxes_hierarchy()
+        included = taxes.filtered("price_include")
+        if not included:
+            return net
+        details = taxes.with_context(force_price_include=False).compute_all(
+            net, currency=self.currency_id)
+        return net + sum(
+            tax["amount"] for tax in details["taxes"] if tax["id"] in included.ids)
 
     def _split_advance_deduction_lines(self, invoice_vals_list):
-        """Fan a deduction line out into one line per rate the advance charged.
+        """Fan a deduction line out into one line per part of the advance.
 
         The deduction is prepared from a single tracking line on the order, so
-        it can carry only one tax - which is right until an advance charges
-        more than one. Then a single line reverses the wrong amount of VAT and
-        the difference is billed to a customer who has already paid it.
+        it can carry only one tax and one amount - which is right until an
+        advance's tax documents charge more than one rate, or cover only part
+        of what was received. Then a single line reverses the wrong amount of
+        VAT, and the difference is billed to a customer who has already paid it.
         """
         Line = self.env['sale.order.line']
         for vals in invoice_vals_list:
             commands = vals.get('invoice_line_ids') or []
+            # A tracking line already referred to by several commands has
+            # been split before; splitting a share again would deduct the
+            # advance twice over.
+            references = Counter()
+            for cmd in commands:
+                if cmd[0] == 0:
+                    references.update(self._command_record_ids(cmd[2].get('sale_line_ids')))
             new_commands = []
             for cmd in commands:
-                new_commands.extend(self._split_one_advance_deduction(Line, cmd))
+                new_commands.extend(self._split_one_advance_deduction(Line, cmd, references))
             if len(new_commands) != len(commands):
                 vals['invoice_line_ids'] = new_commands
 
@@ -796,38 +1119,33 @@ class SaleOrder(models.Model):
                 ids.extend(command[2] or [])
         return ids
 
-    def _split_one_advance_deduction(self, Line, cmd):
+    def _split_one_advance_deduction(self, Line, cmd, references=None):
         if cmd[0] != 0:
             return [cmd]
         line = Line.browse(self._command_record_ids(cmd[2].get('sale_line_ids'))).exists()
         advance = line.advance_source_order_id
         if len(line) != 1 or not line.is_advance_tracking or not advance:
             return [cmd]
-        # Only the deduction of an advance that raised a tax document carries
-        # VAT to give back. Without one the deduction is the gross amount with
-        # no taxes at all, and there is nothing to split.
-        if not advance._has_posted_advance_tax_document():
+        if references is not None and references[line.id] > 1:
             return [cmd]
 
-        groups = self._advance_deduction_tax_groups(advance)
-        if len(groups) < 2:
-            return [cmd]
-        # Only the command carrying the advance's whole net is the one to
-        # split. Anything else is a share of it that has been split already,
-        # and splitting a share again would deduct the advance twice over.
-        if advance.currency_id.compare_amounts(
-            cmd[2].get('price_unit', 0.0), advance.amount_untaxed
-        ):
+        components = advance._advance_deduction_components()
+        if len(components) < 2:
             return [cmd]
 
         split = []
-        for taxes, net in groups:
+        for component in components:
             group_vals = dict(cmd[2])
-            group_vals['price_unit'] = net
-            group_vals['tax_ids'] = [Command.set(taxes.ids)]
-            group_vals['name'] = "%s (%s)" % (
-                cmd[2].get('name', ''), ", ".join(taxes.mapped('name')),
-            )
+            group_vals['price_unit'] = component['amount']
+            group_vals['tax_ids'] = [Command.set(component['taxes'].ids)]
+            if component['account']:
+                group_vals['account_id'] = component['account'].id
+            else:
+                group_vals.pop('account_id', None)
+            if component['taxes']:
+                group_vals['name'] = "%s (%s)" % (
+                    cmd[2].get('name', ''), ", ".join(component['taxes'].mapped('name')),
+                )
             split.append(Command.create(group_vals))
         return split
 
@@ -845,7 +1163,24 @@ class SaleOrder(models.Model):
                 for cmd in vals.get('invoice_line_ids', []):
                     if cmd[0] == 0 and cmd[2].get('is_downpayment') and cmd[2].get('quantity', 0) < 0:
                         cmd[2]['quantity'] = abs(cmd[2]['quantity'])
-        return super()._create_account_invoices(invoice_vals_list, final)
+        moves = super()._create_account_invoices(invoice_vals_list, final)
+        if final:
+            moves._advance_fit_deductions()
+        return moves
+
+    def _prepare_confirmation_values(self):
+        """An advance keeps the date it was issued on.
+
+        Core stamps the order date with the confirmation time. An advance is
+        confirmed when it is paid, and its order date is the issue date printed
+        on it and the base of its due date, so moving it would re-date a
+        document the customer already holds. A batch mixing advances and orders
+        keeps core's behaviour (one values dict serves the whole batch).
+        """
+        values = super()._prepare_confirmation_values()
+        if self and all(order.is_advance_invoice for order in self):
+            values.pop('date_order', None)
+        return values
 
     def write(self, vals):
         res = super().write(vals)
@@ -934,6 +1269,86 @@ class SaleOrder(models.Model):
             "target": "current",
         }
 
+    def _prepare_advance_tax_doc_lines_values(self, amount_to_invoice):
+        """Down-payment sale-line values for the advance tax document.
+
+        18.0 port of ``sale.advance.payment.inv._prepare_down_payment_lines_values``,
+        but computed over the advance invoice's *own* charge lines. Those lines are
+        flagged ``is_downpayment`` and would be excluded by the core helper, so we
+        cannot reuse it directly. One line is produced per unique (taxes, account)
+        combination, scaled by ``amount_to_invoice / amount_total``.
+
+        :return: ``(lines_values, accounts)`` ready for ``sale.order.line.create``
+                 and ``_prepare_invoice_values``.
+        """
+        self.ensure_one()
+        AccountTax = self.env['account.tax']
+        ratio = amount_to_invoice / self.amount_total if self.amount_total else 1
+
+        order_lines = self.order_line.filtered(
+            lambda l: not l.display_type and not l.is_advance_tracking
+        )
+        down_payment_values = []
+        for line in order_lines:
+            base_line_values = line._prepare_base_line_for_taxes_computation(special_mode='total_excluded')
+            product_account = line.product_id.product_tmpl_id.get_product_accounts(
+                fiscal_pos=self.fiscal_position_id
+            )
+            account = product_account.get('downpayment') or product_account.get('income')
+            AccountTax._add_tax_details_in_base_line(base_line_values, self.company_id)
+            tax_details = base_line_values['tax_details']
+            taxes = line.tax_id.flatten_taxes_hierarchy()
+            fixed_taxes = taxes.filtered(lambda tax: tax.amount_type == 'fixed')
+            down_payment_values.append([
+                taxes - fixed_taxes,
+                base_line_values['analytic_distribution'],
+                tax_details['raw_total_excluded_currency'],
+                account,
+            ])
+
+        base_line_vals = {
+            'product_uom_qty': 0.0,
+            'order_id': self.id,
+            'discount': 0.0,
+            'is_downpayment': True,
+            'sequence': self.order_line and self.order_line[-1].sequence + 1 or 10,
+        }
+        downpayment_line_map = {}
+        analytic_map = {}
+        for tax_id, analytic_distribution, price_subtotal, account in down_payment_values:
+            grouping_key = frozendict({
+                'tax_id': tuple(sorted(tax_id.ids)),
+                'account_id': account,
+            })
+            downpayment_line_map.setdefault(grouping_key, {
+                **base_line_vals,
+                'tax_id': grouping_key['tax_id'],
+                'product_uom_qty': 0.0,
+                'price_unit': 0.0,
+            })
+            downpayment_line_map[grouping_key]['price_unit'] += price_subtotal
+            if analytic_distribution:
+                analytic_map.setdefault(grouping_key, [])
+                analytic_map[grouping_key].append((price_subtotal, analytic_distribution))
+
+        lines_values = []
+        accounts = []
+        for key, line_vals in downpayment_line_map.items():
+            if self.currency_id.is_zero(line_vals['price_unit']):
+                continue
+            if analytic_map.get(key):
+                line_analytic_distribution = {}
+                for price_subtotal, account_distribution in analytic_map[key]:
+                    for acc, distribution in account_distribution.items():
+                        line_analytic_distribution.setdefault(acc, 0.0)
+                        line_analytic_distribution[acc] += price_subtotal / line_vals['price_unit'] * distribution
+                line_vals['analytic_distribution'] = line_analytic_distribution
+            line_vals['price_unit'] = self.currency_id.round(line_vals['price_unit'] * ratio)
+            lines_values.append(line_vals)
+            accounts.append(key['account_id'])
+
+        return lines_values, accounts
+
     def action_create_invoice_direct_for_advance(self):
         self.ensure_one()
         if not self.is_advance_invoice:
@@ -950,35 +1365,29 @@ class SaleOrder(models.Model):
         if self.currency_id.compare_amounts(amount_to_invoice, 0.0) <= 0:
             raise UserError(_("No unpaid amount remains to be invoiced."))
 
-        AccountTax = self.env['account.tax']
-        order_lines = self.order_line.filtered(lambda l: not l.display_type and not l.is_advance_tracking)
-        base_lines = [line._prepare_base_line_for_taxes_computation() for line in order_lines]
-        AccountTax._add_tax_details_in_base_lines(base_lines, self.company_id)
-        AccountTax._round_base_lines_tax_details(base_lines, self.company_id)
-        down_payment_base_lines = AccountTax._prepare_down_payment_lines(
-            base_lines=base_lines,
-            company=self.company_id,
-            amount_type='fixed',
-            amount=amount_to_invoice,
-            computation_key=f'advance_tax_doc,{self.id},{len(self.invoice_ids)}',
-        )
-
-        self._create_down_payment_section_line_if_needed()
-        so_lines = self._create_down_payment_lines_from_base_lines(down_payment_base_lines)
-
-        wizard = self.env['sale.advance.payment.inv'].create({
+        # 18.0 has no account.tax._prepare_down_payment_lines /
+        # sale.order._create_down_payment_lines_from_base_lines (those are a 19.0
+        # refactor). We compute the down-payment lines ourselves (see
+        # _prepare_advance_tax_doc_lines_values) and reuse core's
+        # _prepare_down_payment_section_values / _prepare_invoice_values to build
+        # the draft invoice. The journal-mismatch context lets the move use the
+        # advance-invoice journal set by our ``_prepare_invoice`` override.
+        wizard = self.env['sale.advance.payment.inv'].with_context(
+            allow_advance_invoice_journal_mismatch=True,
+        ).create({
             'sale_order_ids': [Command.set([self.id])],
             'advance_payment_method': 'fixed',
             'fixed_amount': amount_to_invoice,
         })
-        accounts = [
-            wizard._get_down_payment_account(base_line['product_id'])
-            for base_line in down_payment_base_lines
-        ]
-        invoice_vals = wizard.with_context(accounts=accounts)._prepare_down_payment_invoice_values(
-            order=self, so_lines=so_lines
-        )
-        if self.advance_invoice_paid_date:
+        SaleOrderLine = self.env['sale.order.line'].with_context(sale_no_log_for_new_lines=True)
+        if not any(line.display_type and line.is_downpayment for line in self.order_line):
+            SaleOrderLine.create(wizard._prepare_down_payment_section_values(self))
+
+        values, accounts = self._prepare_advance_tax_doc_lines_values(amount_to_invoice)
+        down_payment_lines = SaleOrderLine.create(values)
+        invoice_vals = wizard._prepare_invoice_values(self, down_payment_lines, accounts)
+
+        if 'taxable_supply_date' in self.env['account.move']._fields and self.advance_invoice_paid_date:
             invoice_vals['taxable_supply_date'] = self.advance_invoice_paid_date
 
         company = self.company_id
@@ -991,6 +1400,10 @@ class SaleOrder(models.Model):
         invoice = self.env['account.move'].with_context(
             allow_advance_invoice_journal_mismatch=True,
         ).create(invoice_vals)
+        invoice._advance_add_rounding(
+            invoice.invoice_line_ids.filtered(lambda l: l.display_type == 'product'),
+            amount_to_invoice - invoice.amount_total,
+        )
 
         # Override the receivable line to use the advance clearing account so the
         # advance payment and this tax document are posted on the same account and
@@ -1005,8 +1418,16 @@ class SaleOrder(models.Model):
                     'date_maturity': False,
                 })
 
-        paid_date = format_date(self.env, self.advance_invoice_paid_date) if self.advance_invoice_paid_date else ""
-        description = _(
+        # Stored on the line and printed for the customer, so it is written in
+        # the customer's language (and date format), not the clicking user's.
+        customer_env = self.with_context(
+            lang=invoice.partner_id.lang or self.env.lang
+        ).env
+        paid_date = (
+            format_date(customer_env, self.advance_invoice_paid_date)
+            if self.advance_invoice_paid_date else ""
+        )
+        description = customer_env._(
             "Payment received for Advance Invoice %(name)s on %(paid_date)s",
             name=self.name,
             paid_date=paid_date,

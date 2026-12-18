@@ -51,6 +51,18 @@ class TestEpostakSapi(TransactionCase):
             }
         )
 
+    def test_a_failure_under_the_send_cron_leaves_the_cursor_alone(self):
+        """The cron sends in a savepoint and writes the outcome itself; a
+        rollback here would destroy the savepoint and end its run."""
+        from unittest.mock import patch
+
+        msg = self._message()
+        with patch.object(type(msg), "_write_outside_job") as write:
+            self.connector.with_context(edi_send_cron=True)._stamp_failure(msg, "no")
+            write.assert_not_called()
+            self.connector._stamp_failure(msg, "no")
+            write.assert_called_once()
+
     # ------------------------------------------------------------------
     # Idempotency
     # ------------------------------------------------------------------

@@ -123,3 +123,58 @@ class ResPartner(models.Model):
         labels = super()._get_company_registry_labels()
         labels.update({"CZ": _("IČO"), "SK": _("IČO")})
         return labels
+
+    # ------------------------------------------------------------------
+    # VAT (IČ DPH) on a contact of a company
+    #
+    # ``vat`` is a commercial field, same as the IČO above. Adding a person
+    # under a company copies the company's number onto the contact and
+    # ``base_vat`` then validates that copy. The failure is reported against
+    # the contact — "partner [co]" — and, when the company has no country
+    # yet, the hint falls back to the generic ``CC##`` even though the ``SK``
+    # prefix already selected the Slovak checksum. The person has nothing to
+    # correct; the number belongs to the commercial entity.
+    # ------------------------------------------------------------------
+
+    def _l10n_cssk_vat_needs_check(self):
+        """False when this row only carries the company's CZ/SK VAT.
+
+        A contact that stores a different number is still checked: that one
+        was typed on the contact. Anything that is not a Czech or Slovak
+        number keeps core's behaviour, including the re-check on the child.
+        """
+        self.ensure_one()
+        commercial = self.commercial_partner_id
+        if not commercial or commercial == self:
+            return True
+        if (self.vat or False) != (commercial.vat or False):
+            return True
+        prefix = ""
+        if self.vat:
+            prefix, _rest = self._split_vat(self.vat)
+        country = (commercial.country_id.code or "").lower()
+        if prefix in ("sk", "cz") or country in ("sk", "cz"):
+            return False
+        return True
+
+    @api.constrains("vat", "country_id")
+    def check_vat(self):
+        partners = self.filtered(lambda partner: partner._l10n_cssk_vat_needs_check())
+        if not partners:
+            return
+        return super(ResPartner, partners).check_vat()
+
+    def _build_vat_error_message(self, country_code, wrong_vat, record_label):
+        """Name the country the checksum actually used.
+
+        With no country on the partner, ``base_vat`` still rejects an ``SK``
+        or ``CZ`` number by its prefix and then describes the expected format
+        as ``CC##``. The prefix is the country the check used.
+        """
+        if not country_code and wrong_vat:
+            prefix, _rest = self._split_vat(wrong_vat)
+            if prefix in ("sk", "cz"):
+                country_code = prefix
+        return super()._build_vat_error_message(
+            country_code, wrong_vat, record_label
+        )

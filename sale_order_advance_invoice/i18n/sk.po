@@ -10,7 +10,7 @@ msgstr ""
 "PO-Revision-Date: 2026-05-19 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
-"Language: sk\n"
+"Language: sk_SK\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -296,6 +296,12 @@ msgid "Advance Invoice %(name)s: %(date)s (Draft)"
 msgstr "Zálohová faktúra %(name)s: %(date)s (návrh)"
 
 #. module: sale_order_advance_invoice
+#. odoo-python
+#: code:addons/sale_order_advance_invoice/models/sale_order.py:0
+msgid "Advance Invoice %(name)s of %(date)s"
+msgstr "Zálohová faktúra %(name)s zo dňa %(date)s"
+
+#. module: sale_order_advance_invoice
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order__advance_invoice_count
 msgid "Advance Invoice Count"
 msgstr "Počet zálohových faktúr"
@@ -323,9 +329,11 @@ msgstr "Typ zálohovej faktúry"
 #: model:ir.actions.act_window,name:sale_order_advance_invoice.action_advance_invoices
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_account_move_link_advance_invoice_wizard__advance_invoice_ids
 #: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order__advance_invoice_ids
+#: model:ir.ui.menu,name:sale_order_advance_invoice.menu_account_advance_invoices
 #: model:ir.ui.menu,name:sale_order_advance_invoice.menu_sale_advance_invoices
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_advance_invoice_list
 #: model_terms:ir.ui.view,arch_db:sale_order_advance_invoice.view_sale_order_form_advance_invoice
+#: code:addons/sale_order_advance_invoice/models/res_users.py:0
 msgid "Advance Invoices"
 msgstr "Zálohové faktúry"
 
@@ -1280,3 +1288,21 @@ msgstr ""
 #: model:ir.module.module,shortdesc:base.module_sale_order_advance_invoice
 msgid "Sale Order Advance Invoice"
 msgstr "Zálohová faktúra k objednávke"
+
+#. module: sale_order_advance_invoice
+#. odoo-python
+#: code:addons/sale_order_advance_invoice/models/sale_order.py:0
+msgid "Advance %(name)s: payment %(payment)s to the clearing account"
+msgstr "Preddavok %(name)s: platba %(payment)s na zúčtovací účet"
+
+#. module: sale_order_advance_invoice
+#: model:ir.model.fields,field_description:sale_order_advance_invoice.field_sale_order__advance_clearing_transfer_ids
+msgid "Clearing Transfers"
+msgstr "Prevody na zúčtovací účet"
+
+#. module: sale_order_advance_invoice
+#: model:ir.model.fields,help:sale_order_advance_invoice.field_sale_order__advance_clearing_transfer_ids
+msgid ""
+"Entries that moved payments attached with Link Manual Transfer from the "
+"receivable to the advance clearing account."
+msgstr "Zápisy, ktoré presunuli platby pripojené cez Prepojiť manuálny prevod z pohľadávky na zúčtovací účet preddavkov."

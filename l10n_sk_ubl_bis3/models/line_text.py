@@ -67,18 +67,35 @@ class AccountMoveLine(models.Model):
 
     def _l10n_sk_product_in_text(self, company=None):
         company = company or self.company_id or self.move_id.company_id or self.env.company
-        return company.l10n_sk_line_text_product_name
+        # The rule is for Slovak companies; another company in the same
+        # database keeps Odoo's own line text.
+        return company.country_id.code != "SK" or company.l10n_sk_line_text_product_name
+
+    def _l10n_sk_default_line_text(self):
+        """The text a product line gets by itself."""
+        self.ensure_one()
+        lang = self.move_id.partner_id.lang or self.partner_id.lang
+        product = self.product_id.with_context(lang=lang) if lang else self.product_id
+        return (product.description_sale or "").strip() or _product_title(product)
 
     def _compute_name(self):
+        lines = self.filtered(
+            lambda line: line.display_type == "product" and line.product_id
+            and line.journal_id.type == "sale" and not line.move_id.inalterable_hash
+            and not line._l10n_sk_product_in_text()
+        )
+        # The name is computed again whenever the customer or the payment
+        # reference of the invoice changes. Core then replaces only a text it
+        # made itself, or the text of another product; so does this.
+        typed = {}
+        for line in lines:
+            origin = line._origin
+            if (line.name and origin.product_id == line.product_id
+                    and origin.name != origin._l10n_sk_default_line_text()):
+                typed[line] = line.name
         super()._compute_name()
-        for line in self:
-            if (line.display_type != "product" or not line.product_id
-                    or line.journal_id.type != "sale" or line.move_id.inalterable_hash
-                    or line._l10n_sk_product_in_text()):
-                continue
-            lang = line.move_id.partner_id.lang or line.partner_id.lang
-            product = line.product_id.with_context(lang=lang) if lang else line.product_id
-            line.name = (product.description_sale or "").strip() or _product_title(product)
+        for line in lines:
+            line.name = typed.get(line) or line._l10n_sk_default_line_text()
 
     @api.model
     def _get_journal_items_full_name(self, name, display_name):

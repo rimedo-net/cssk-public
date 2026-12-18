@@ -41,7 +41,7 @@ class TestAdvanceInvoiceItems(AdvanceInvoiceCommon):
     def test_each_line_keeps_the_rate_it_was_ordered_at(self):
         advance = self._itemised(self._order())
         rates = {
-            line.product_id.name: line.tax_ids.mapped("amount")
+            line.product_id.name: line.tax_id.mapped("amount")
             for line in advance.order_line
         }
         self.assertEqual(rates, {"3D printer": [21.0], "Filament": [12.0]})

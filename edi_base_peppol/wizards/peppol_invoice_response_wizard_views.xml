@@ -9,10 +9,10 @@
                     <field name="move_id" invisible="1"/>
                     <field name="response_code"/>
                     <field name="reason_ids" widget="many2many_tags"
-                        invisible="response_code in ('AB','IP','AP','PD')"
+                        invisible="response_code not in ('RE','UQ','CA')"
                         required="response_code in ('RE','UQ','CA') and not note"/>
                     <field name="action_ids" widget="many2many_tags"
-                        invisible="response_code in ('AB','IP','AP','PD')"/>
+                        invisible="response_code not in ('RE','UQ','CA')"/>
                     <field name="note"
                         placeholder="Optional free-text clarification sent to the supplier…"/>
                 </group>

@@ -50,12 +50,12 @@ class AdvanceInvoiceCommon(TransactionCase):
                 Command.create({
                     "product_id": self.printer.id, "product_uom_qty": 2,
                     "price_unit": 1000.0,
-                    "tax_ids": [Command.set(self.tax_standard.ids)],
+                    "tax_id": [Command.set(self.tax_standard.ids)],
                 }),
                 Command.create({
                     "product_id": self.filament.id, "product_uom_qty": 5,
                     "price_unit": 100.0,
-                    "tax_ids": [Command.set(self.tax_reduced.ids)],
+                    "tax_id": [Command.set(self.tax_reduced.ids)],
                 }),
             ],
         })
@@ -106,7 +106,7 @@ class AdvanceInvoiceCommon(TransactionCase):
             [("type", "=", "sale")], limit=1
         ).id
 
-    def _pay(self, advance, amount=None):
+    def _pay(self, advance, amount=None, payment_date=None):
         """Register a manual payment in full, the way a bank transfer arrives."""
         journal = self.env["account.journal"].search(
             [("type", "=", "bank"), ("company_id", "=", self.env.company.id)], limit=1
@@ -118,6 +118,7 @@ class AdvanceInvoiceCommon(TransactionCase):
             "payment_method_line_id": journal._get_available_payment_method_lines(
                 "inbound"
             )[:1].id,
+            **({"payment_date": payment_date} if payment_date else {}),
         })
         wizard.action_create_payment()
         return advance

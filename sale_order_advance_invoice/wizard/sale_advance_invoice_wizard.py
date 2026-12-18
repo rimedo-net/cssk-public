@@ -193,12 +193,12 @@ class SaleAdvanceInvoiceWizard(models.TransientModel):
         return {
             'order_id': advance_invoice.id,
             'product_id': line.product_id.id,
-            'product_uom_id': line.product_uom_id.id,
+            'product_uom': line.product_uom.id,
             'product_uom_qty': line.product_uom_qty,
             'name': f"{line.name}{suffix}",
             'price_unit': line.price_unit * ratio,
             'discount': line.discount,
-            'tax_ids': [Command.set(line.tax_ids.ids)],
+            'tax_id': [Command.set(line.tax_id.ids)],
             # Deliberately NOT is_downpayment: these lines are what the advance
             # order sells, not a down payment taken against it. Core forces the
             # quantity of a down-payment line to one unit, which would invoice
@@ -259,7 +259,7 @@ class SaleAdvanceInvoiceWizard(models.TransientModel):
         return {
             'order_id': advance_invoice.id,
             'product_id': product.id,
-            'product_uom_id': product.uom_id.id,
+            'product_uom': product.uom_id.id,
             'product_uom_qty': product_uom_qty,
             'name': name,
             'price_unit': price_unit,

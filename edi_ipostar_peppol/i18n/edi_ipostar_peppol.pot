@@ -232,7 +232,19 @@ msgstr ""
 msgid ""
 "Outcome unknown: %(error)s\n"
 "\n"
-"The invoice may have reached iPoštár. Check the iPoštár portal: if it is there, do NOT send it again; if it is not, use Send."
+"The invoice may have reached iPoštár. Check the iPoštár portal, or use Send: sending the same document again within 30 days is safe, iPoštár recognises it by its Idempotency-Key and does not deliver it twice."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "iPoštár already had this document (Idempotency-Key %(key)s), as %(id)s: it was not sent or billed again."
+msgstr ""
+
+#. module: edi_ipostar_peppol
+#. odoo-python
+#: code:addons/edi_ipostar_peppol/models/ipostar_connector.py:0
+msgid "iPoštár already has invoice number %(ref)s as document %(id)s, so nothing was sent again. This message now follows that document's delivery status."
 msgstr ""
 
 #. module: edi_ipostar_peppol

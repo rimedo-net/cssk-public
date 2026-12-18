@@ -1,6 +1,6 @@
 {
     "name": "CZ/SK Localization — Shared Core",
-    "version": "18.0.1.17.0",
+    "version": "18.0.1.18.1",
     "summary": "Country-neutral foundation for the Czech & Slovak statutory "
                "localization: tax-authority registry, person types, shared "
                "company/partner fields, settings and security.",
@@ -10,7 +10,7 @@ CZ/SK Localization — Shared Core
 
 The country-neutral substrate every other ``l10n_cssk_*`` / ``l10n_sk_*``
 / ``l10n_cz_*`` module builds on. It deliberately depends on **Odoo core
-only** (``account`` + ``mail``) — no ``account_reports`` and no OCA report
+only** (``account`` + ``mail`` + ``base_vat``) — no ``account_reports`` and no OCA report
 engine — so it is installable on both Community and Enterprise, and on 18.0 and
 19.0.
 
@@ -33,7 +33,7 @@ country layers.
     "website": "https://www.datadance.eu",
     "license": "AGPL-3",
     "category": "Accounting/Localizations",
-    "depends": ["account", "mail"],
+    "depends": ["account", "mail", "base_vat"],
     "data": [
         "security/ir.model.access.csv",
         "security/cssk_tax_authority_rules.xml",

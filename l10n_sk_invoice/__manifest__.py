@@ -32,14 +32,16 @@ mapping for your tax setup; a manual note field is provided for edge cases.
 """,
     "author": "Data Dance s.r.o.",
     "website": "https://www.datadance.eu",
-    "version": "18.0.1.0.5",
+    "version": "18.0.1.1.2",
     "category": "Accounting/Localizations",
     "license": "AGPL-3",
     "depends": ["l10n_sk", "l10n_cssk_core", "l10n_sk_base", "l10n_cssk_payment_symbols"],
     "data": [
+        "report/report_registry_label.xml",
         "views/account_tax_views.xml",
         "views/account_move_views.xml",
         "report/report_invoice.xml",
+        "views/account_payment_views.xml",
     ],
     "installable": True,
 }

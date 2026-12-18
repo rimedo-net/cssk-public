@@ -9,6 +9,7 @@ logic and had no tests at all.
 Written before adding itemised advance invoices (a customer request, ticket 39/87).
 """
 
+from odoo.exceptions import UserError
 from odoo.tests import tagged
 
 from .common import AdvanceInvoiceCommon
@@ -90,8 +91,8 @@ class TestAdvanceInvoiceCharacterisation(AdvanceInvoiceCommon):
         """
         order = self._order()
         advance = self._advance(order)
-        order_rates = set(self._product_lines(order).tax_ids.mapped("amount"))
-        advance_rates = set(advance.order_line.tax_ids.mapped("amount"))
+        order_rates = set(self._product_lines(order).tax_id.mapped("amount"))
+        advance_rates = set(advance.order_line.tax_id.mapped("amount"))
         self.assertEqual(order_rates, {21.0, 12.0})
         self.assertNotEqual(
             advance_rates, order_rates,
@@ -145,7 +146,7 @@ class TestAdvanceInvoiceCharacterisation(AdvanceInvoiceCommon):
         )
         self.assertEqual(
             set(tax_document.invoice_line_ids.tax_ids.mapped("amount")),
-            set(advance.order_line.tax_ids.mapped("amount")),
+            set(advance.order_line.tax_id.mapped("amount")),
             "the document's rates are the advance's, not the order's",
         )
 
@@ -176,3 +177,26 @@ class TestAdvanceInvoiceCharacterisation(AdvanceInvoiceCommon):
         self.assertAlmostEqual(
             invoice.amount_total_signed, order.amount_tax - tax_doc.amount_tax,
             places=2)
+
+    def test_an_advance_can_be_confirmed_when_its_order_is_locked(self):
+        """Confirming the advance updates the tracking line on a locked order.
+
+        With "Lock Confirmed Sales" the order is locked on confirmation, and the
+        tracking line's name, quantity and price are protected fields there.
+        """
+        order = self._order()
+        advance = self._advance(order, method="percentage", amount=30.0)
+        order.action_lock()
+        advance.action_confirm()
+        self.assertEqual(advance.state, "sale")
+        entry = order.order_line.filtered(
+            lambda line: line.is_advance_tracking and not line.display_type
+        )
+        self.assertIn(advance.name, entry.name)
+
+    def test_a_locked_order_still_protects_its_own_lines(self):
+        order = self._order()
+        self._advance(order, method="percentage", amount=30.0)
+        order.action_lock()
+        with self.assertRaises(UserError):
+            self._product_lines(order)[0].price_unit = 1.0

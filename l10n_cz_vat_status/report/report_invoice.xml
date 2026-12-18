@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        A document the company issues while it is not a plátce is not a daňový
+        doklad: § 28 odst. 1 puts that duty on a plátce, and § 29 lists what a
+        daňový doklad carries — among them the DUZP (písm. h)), the rate and
+        the tax (písm. k), l)). Core prints the title "Invoice" (Faktura),
+        which claims nothing, and prints no tax column once the lines carry no
+        tax; what is left to suppress is the "Taxable Supply" date, the one
+        element that exists only because of VAT. The customary statement goes
+        below the notes.
+
+        The exception is an identifikovaná osoba's § 9 odst. 1 service to
+        another member state, for which § 28 odst. 3 does require a daňový
+        doklad; `l10n_cz_vat_status_is_tax_document` stays True there.
+    -->
+    <template id="report_invoice_document_cz_vat_status"
+              inherit_id="account.report_invoice_document">
+        <!--
+            18.0 ANCHOR, QUALIFIED ON PURPOSE. 19.0 has ONE such div, in core
+            ``account``'s report. On 18.0 there are TWO: ``l10n_cz`` and
+            ``l10n_sk`` each add their own, both named ``taxable_supply_date``
+            and each gated on its own ``country_code``. An unqualified spec
+            takes the FIRST match, which is whichever of the two localizations
+            loaded earlier — so this used to rewrite the Slovak div and leave
+            the Czech one printing the DUZP on a non-payer's invoice, which is
+            exactly what it exists to suppress. It failed silently: the xpath
+            resolved, so nothing raised.
+
+            Qualified on the CZ condition, which is the only thing that tells
+            the two apart. The ``t-if`` is not a translated attribute, so it is
+            valid as a selector where ``@string`` would be refused.
+        -->
+        <xpath expr="//div[@name='taxable_supply_date'][contains(@t-if, &quot;'CZ'&quot;)]"
+               position="attributes">
+            <attribute name="t-if">o.taxable_supply_date and o.show_taxable_supply_date and o.l10n_cz_vat_status_is_tax_document</attribute>
+        </xpath>
+        <xpath expr="//div[@name='comment']" position="after">
+            <p t-if="o.l10n_cz_vat_status_print_note"
+               name="l10n_cz_vat_status_note" class="mt-2">
+                <strong t-out="o.l10n_cz_vat_status_print_note"/>
+            </p>
+        </xpath>
+    </template>
+</odoo>

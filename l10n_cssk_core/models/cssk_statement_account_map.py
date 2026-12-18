@@ -53,14 +53,11 @@ class CsskStatementAccountMap(models.Model):
         "code. Applies to balance-sheet balances only.")
     note = fields.Char()
 
-    # Odoo 18: _sql_constraints (models.Constraint is 19.0+)
-
+    # 19.0 declares this as models.Constraint; 18.0 has only _sql_constraints.
     _sql_constraints = [
-
-        ("company_account_side_uniq", "UNIQUE (company_id, account_id, balance_side)",
-
+        ("company_account_side_uniq",
+         "UNIQUE (company_id, account_id, balance_side)",
          "An account can be mapped only once per balance side."),
-
     ]
 
     @api.constrains("reported_code")

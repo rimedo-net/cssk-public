@@ -285,7 +285,9 @@ class AccountMove(models.Model):
                 lambda m: m.direction == "out"
             ).sorted("create_date")
             move.peppol_status = (
-                dict(self.env["edi.message"]._fields["state"].selection).get(
+                # not .selection: its labels are the English source
+                dict(self.env["edi.message"]._fields["state"]._description_selection(
+                    self.env)).get(
                     outbound[-1].state
                 )
                 if outbound
@@ -389,7 +391,9 @@ class AccountMove(models.Model):
                         "(status: %(state)s). Manage it from the linked EDI "
                         "message before re-sending.",
                         name=self.name,
-                        state=msg.state,
+                        state=dict(
+                            msg._fields["state"]._description_selection(self.env)
+                        ).get(msg.state, msg.state),
                     )
                 )
             return msg
@@ -462,11 +466,27 @@ class AccountMove(models.Model):
         manual button is the default flow."""
         return self.company_id.sudo().peppol_auto_send
 
+    def _peppol_emit_on_post(self):
+        """Send the document that has just been posted.
+
+        A problem with sending never keeps the invoice from being posted: it
+        is said on the invoice. Runs as superuser, as the one who posts an
+        invoice need not be in the EDI groups.
+        """
+        self.ensure_one()
+        move = self.sudo()
+        try:
+            with self.env.cr.savepoint():
+                move._peppol_emit(queue_send=True)
+        except Exception as error:  # noqa: BLE001 - shown on the invoice
+            _logger.warning("Peppol auto-send of %s failed", self.name, exc_info=True)
+            move.message_post(body=_("Not sent via Peppol: %s", error))
+
     def action_post(self):
         res = super().action_post()
         for move in self.filtered(lambda m: m._peppol_is_eligible()):
             if move._peppol_auto_send():
-                move._peppol_emit(queue_send=True, raise_on_error=False)
+                move._peppol_emit_on_post()
         for move in self.filtered(lambda m: m._peppol_auto_send()):
             route, reason = move._peppol_route()
             if route == "blocked":
@@ -490,7 +510,10 @@ class AccountMove(models.Model):
                         move.display_name,
                     )
                 )
-            move._peppol_emit(queue_send=True)
+            # The button is there for EDI users, who may only read messages:
+            # whoever may write the invoice may send it.
+            move.check_access("write")
+            move.sudo()._peppol_emit(queue_send=True)
 
     def action_peppol_smp_check(self):
         """Invoice button: check the customer on the Peppol network.
@@ -526,7 +549,8 @@ class AccountMove(models.Model):
             return False
         if not self._peppol_provider():
             return False
-        if not self._peppol_source_invoice_message():
+        # sudo: viewing a bill must not require edi.message access
+        if not self.sudo()._peppol_source_invoice_message():
             return False
         if not self._peppol_partner_addressable(self.partner_id):
             return False
@@ -670,9 +694,10 @@ class AccountMove(models.Model):
             self._peppol_send(msg)
 
         self.peppol_ir_sent_status = code
-        label = dict(self._fields["peppol_ir_sent_status"].selection).get(
-            code, code
-        )
+        label = dict(
+            self._fields["peppol_ir_sent_status"]._description_selection(self.env)
+        ).get(code, code)
+        sent = msg.state in ("sent", "done")
         link = Markup(
             '<a href="#" data-oe-model="edi.message" data-oe-id="%d">%s</a>'
         ) % (msg.id, escape(msg.name))
@@ -681,6 +706,9 @@ class AccountMove(models.Model):
                 _(
                     "Peppol Invoice Response sent: <strong>%(label)s</strong> "
                     "(%(code)s) — %(link)s."
+                ) if sent else _(
+                    "Peppol Invoice Response prepared for sending: "
+                    "<strong>%(label)s</strong> (%(code)s) — %(link)s."
                 )
             )
             % {"label": label or "", "code": code, "link": link},

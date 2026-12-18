@@ -522,7 +522,12 @@ class EpostakConnectorSapi(models.TransientModel):
 
         Delegates to ``edi.message._write_outside_job`` — see there for why an
         inline write is discarded and why the job cursor is rolled back first.
+
+        Not under edi_base's send cron: it sends inside a savepoint, which the
+        rollback would destroy, and records the outcome itself.
         """
+        if self.env.context.get("edi_send_cron"):
+            return
         msg._write_outside_job(
             {
                 "state": "error",
@@ -1071,6 +1076,7 @@ class EpostakConnectorSapi(models.TransientModel):
                 {
                     "state": "error",
                     "blocking_level": "error",
+                    "delivery_refused": True,
                     "error_message": " ".join(
                         filter(None, (_("ePošťák status: %s", status), reason))
                     ),

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <!-- Backport of the 19.0 core l10n_cz company form field: expose the CZ
+         tax office (finanční úřad) link so c_pracufo can be set. -->
+    <record id="view_company_form_inherit_l10n_cz_statutory" model="ir.ui.view">
+        <field name="name">res.company.form.inherit.l10n_cz_statutory</field>
+        <field name="inherit_id" ref="base.view_company_form" />
+        <field name="model">res.company</field>
+        <field name="arch" type="xml">
+            <field name="vat" position="after">
+                <field name="l10n_cz_tax_office_id"
+                       invisible="country_code != 'CZ'" />
+            </field>
+        </field>
+    </record>
+
+    <!-- The EPO filer page, ported from 19.0 so that l10n_cz_epo can extend
+         it. The back-port record above is 18.0-only and stays. -->
+    <record id="res_company_view_form_cz_epo_filer" model="ir.ui.view">
+        <field name="name">res.company.form.cz.epo.filer</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="EPO podání" name="cz_epo_filer"
+                      invisible="country_code != 'CZ'">
+                    <group>
+                        <field name="l10n_cz_epo_natural_person" invisible="1"/>
+                        <group string="Fyzická osoba"
+                               invisible="not l10n_cz_epo_natural_person">
+                            <field name="l10n_cz_epo_title"/>
+                            <field name="l10n_cz_epo_first_name"/>
+                            <field name="l10n_cz_epo_last_name"/>
+                        </group>
+                        <group string="Oprávněná osoba"
+                               invisible="l10n_cz_epo_natural_person">
+                            <field name="l10n_cz_epo_signatory_first_name"/>
+                            <field name="l10n_cz_epo_signatory_last_name"/>
+                            <field name="l10n_cz_epo_signatory_position"/>
+                        </group>
+                        <group string="Sestavil">
+                            <field name="l10n_cz_epo_preparer_first_name"/>
+                            <field name="l10n_cz_epo_preparer_last_name"/>
+                            <field name="l10n_cz_epo_preparer_phone"/>
+                        </group>
+                        <group string="Zástupce">
+                            <field name="l10n_cz_epo_agent_partner_id"/>
+                            <field name="l10n_cz_epo_agent_code"
+                                   required="l10n_cz_epo_agent_partner_id"/>
+                            <field name="l10n_cz_epo_agent_registration_number"
+                                   invisible="not l10n_cz_epo_agent_partner_id"/>
+                            <field name="l10n_cz_epo_agent_birth_date"
+                                   invisible="not l10n_cz_epo_agent_partner_id"/>
+                        </group>
+                    </group>
+                    <div class="text-muted">
+                        The address, telephone and e-mail come from the
+                        company's own contact details. Whether the filer is a
+                        natural person (typ_ds F) or a legal entity (P) follows
+                        the company's person type.
+                    </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

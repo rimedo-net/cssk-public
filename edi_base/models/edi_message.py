@@ -226,6 +226,13 @@ class EdiMessage(models.Model):
         "interrupted mid-send: it is not known whether the document reached "
         "the access point.",
     )
+    delivery_refused = fields.Boolean(
+        readonly=True,
+        copy=False,
+        help="The access point took the document and then definitively refused "
+        "it, so it did not reach the customer: sending it again, corrected, "
+        "cannot deliver it twice.",
+    )
 
     partner_id = fields.Many2one("res.partner", string="Partner")
     company_id = fields.Many2one(
@@ -312,7 +319,9 @@ class EdiMessage(models.Model):
             return xml_content
         try:
             from lxml import etree
-            parser = etree.XMLParser(remove_blank_text=True, huge_tree=True)
+            parser = etree.XMLParser(
+                remove_blank_text=True, huge_tree=True, resolve_entities=False,
+                no_network=True)
             data = (
                 xml_content.encode("utf-8")
                 if isinstance(xml_content, str)
@@ -1267,25 +1276,33 @@ class EdiMessage(models.Model):
             # The connector reads its credentials and the sender's identity
             # from env.company; a job inherits the context it is queued with.
             connector = connector.with_company(self.company_id)
-        self.write(
-            {
-                "state": "queued",
-                "error_message": False,
-                "blocking_level": False,
-                "send_started_at": False,
-            }
-        )
+        vals = {
+            "state": "queued",
+            "error_message": False,
+            "blocking_level": False,
+            "send_started_at": False,
+        }
+        if self.delivery_refused:
+            # A new submission: the refused one's id must not be followed, nor
+            # make a failure of this one look like a possible delivery.
+            vals.update(delivery_refused=False, provider_interchange_id=False)
+            self.message_post(body=_(
+                "Sent again after the access point refused it (provider ID "
+                "%s).", self.provider_interchange_id or "-",
+            ))
+        self.write(vals)
         self._post_dispatch_trace()
         return self._dispatch_send(connector, max_retries)
 
     def _needs_resend_confirmation(self):
         """Whether this outbound message may already have left: a send was
         started and its outcome is unknown, or the access point gave it an
-        id. Sending it again needs a human who checked the provider's
-        portal (finding I21)."""
+        id and has not refused it since. Sending it again needs a human who
+        checked the provider's portal (finding I21)."""
         self.ensure_one()
         return self.direction == "out" and bool(
-            self.send_started_at or self.provider_interchange_id
+            self.send_started_at
+            or (self.provider_interchange_id and not self.delivery_refused)
         )
 
     def _post_resend_confirmation(self):
@@ -1416,6 +1433,16 @@ class EdiMessage(models.Model):
             return str(exception) or connector._name
         return False
 
+    def _edi_in_company_lang(self):
+        """These messages in the language of their company, when the system
+        handles them: what a cron run writes is read by that company's people,
+        while OdooBot speaks English. Somebody's own click keeps their language."""
+        if not self.env.user._is_superuser():
+            return self
+        company = self.company_id[:1] or self.env.company
+        lang = company.partner_id.lang
+        return self.with_context(lang=lang) if lang else self
+
     @api.model
     def _cron_send_queued(self, limit=100):
         """Send what is ``queued`` for the providers that asked for a cron.
@@ -1445,7 +1472,12 @@ class EdiMessage(models.Model):
         ], limit=limit, order="id")
         refused = {}
         for message in messages:
-            connector = self.env[message._get_connector_name()]
+            message = message._edi_in_company_lang()
+            self = message.browse()  # _() and the connector speak it too
+            # The connector must leave this cursor alone: the outcome is
+            # recorded here, around a savepoint a rollback would destroy.
+            connector = self.env[message._get_connector_name()].with_context(
+                edi_send_cron=True)
             if message.company_id:
                 connector = connector.with_company(message.company_id)
             key = (connector._name, message.company_id.id)

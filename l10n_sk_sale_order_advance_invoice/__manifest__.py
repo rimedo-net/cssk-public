@@ -1,6 +1,6 @@
 {
     "name": "Advance Invoices - Slovak Localization",
-    "version": "18.0.1.1.0",
+    "version": "18.0.1.1.2",
     "summary": "Slovak chart wiring for advance invoices (preddavkové faktúry)",
     "description": """
 Slovak localization of Advance Invoices
@@ -23,7 +23,9 @@ Existing manual configuration is preserved (only empty fields are filled).
     "license": "AGPL-3",
     "category": "Accounting/Localizations",
     "depends": ["sale_order_advance_invoice", "l10n_sk"],
-    "data": [],
+    "data": [
+        "report/report_invoice_templates.xml",
+    ],
     "post_init_hook": "_l10n_sk_advance_post_init",
     "installable": True,
     "auto_install": False,

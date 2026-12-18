@@ -3,7 +3,11 @@
 
 from unittest.mock import patch
 
+import polib
+
 from odoo.tests import new_test_user, tagged
+from odoo.tools import file_open
+from odoo.tools.translate import code_translations
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
@@ -55,6 +59,9 @@ class TestFailureNotice(AccountTestInvoicingCommon):
         super().setUp()
         self.invoice = self.init_invoice("out_invoice", amounts=[100], post=True)
         self.invoice.invoice_user_id = self.salesman
+        # The buyer answers from their own address (INVOICE_RESPONSE).
+        self.invoice.partner_id.write({
+            "peppol_eas": "0245", "peppol_endpoint": "9999999999"})
 
     def _message(self, state="queued", **vals):
         return self.env["edi.message"].sudo().create(dict({
@@ -83,6 +90,63 @@ class TestFailureNotice(AccountTestInvoicingCommon):
         self.assertEqual(len(todo), 1)
         self.assertEqual(todo.user_id, self.salesman)
         self.assertIn("SK-R-011", todo.note)
+
+    def test_the_cron_speaks_the_language_of_the_company(self):
+        self.env["res.lang"]._activate_lang("sk_SK")
+        self.env.company.partner_id.lang = "sk_SK"
+        message = self._message(company_id=self.env.company.id)
+
+        def fail(self_, record):
+            raise ValueError("lang %s" % self_.env.lang)
+
+        root = self.env.ref("base.user_root")
+        with patch(SEND, fail, create=True):
+            self.env["edi.message"].with_user(root).with_context(lang="en_US")._cron_send_queued()
+        self.assertEqual(message.state, "error")
+        self.assertEqual(message.error_message, "lang sk_SK")
+        self.assertEqual(self.invoice.activity_ids.mapped("summary"), ["Peppol: e-faktúra nedoručená"])
+
+    def test_every_slovak_text_is_loaded(self):
+        """Odoo merges sk.po with the .pot and drops what the .pot lacks."""
+        for module in ("edi_base", "edi_base_peppol"):
+            with file_open(f"{module}/i18n/sk.po", "rb") as handle:
+                entries = polib.pofile(handle.read().decode())
+            loaded = code_translations.get_python_translations(module, "sk_SK")
+            missing = [
+                entry.msgid for entry in entries
+                if entry.msgstr and not entry.obsolete and "odoo-python" in entry.comment
+                and entry.msgid not in loaded
+            ]
+            self.assertFalse(missing, module)
+
+    def test_the_response_has_no_default(self):
+        wizard = self.env["edi.peppol.invoice.response.wizard"].new({})
+        self.assertFalse(wizard.response_code)
+
+    def test_a_failed_response_reaches_whoever_sent_it(self):
+        accountant = new_test_user(
+            self.env, login="p0_accountant", name="Accountant",
+            groups="base.group_user,account.group_account_invoice",
+            company_id=self.env.company.id)
+        vals = {
+            "name": "ir.xml", "provider": "t_fail", "doc_family": "peppol", "direction": "out",
+            "state": "queued", "peppol_move_id": self.invoice.id,
+            "message_xml": INVOICE_RESPONSE % {"code": "RE", "ref": self.invoice.name}}
+        summary = "Peppol: response to the supplier not delivered"
+        response = self.env["edi.message"].with_user(accountant).sudo().create(vals)
+        self.assertEqual(response.message_type, "InvoiceResponse")
+        response.with_user(self.env.ref("base.user_root")).write(
+            {"state": "error", "error_message": "iPoštár: 422"})
+        todo = self.invoice.activity_ids.filtered(lambda a: a.summary == summary)
+        self.assertEqual(todo.user_id, accountant)
+        self.assertIn("422", todo.note)
+        self.assertFalse(self._todo(), "not called an e-invoice")
+        todo.unlink()
+        # an automatic one was sent by nobody: the owner of the document
+        automatic = self.env["edi.message"].with_user(self.env.ref("base.user_root")).create(vals)
+        automatic.write({"state": "error", "error_message": "iPoštár: 500"})
+        todo = self.invoice.activity_ids.filtered(lambda a: a.summary == summary)
+        self.assertEqual(todo.user_id, self.salesman)
 
     def test_an_unknown_outcome_reaches_the_invoice(self):
         from odoo.addons.edi_base.exceptions import SendOutcomeUnknownError

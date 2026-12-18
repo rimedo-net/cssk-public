@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+      DPH (daňové priznanie) XML template — matches the OFFICIAL FS SR schema
+      dph2025.xsd (root 'dokument', generic eForm hlavicka/telo, no namespace).
+      telo carries the full fixed r01..r37 line sequence (value-or-empty). The
+      net-payable lines are empty pending extended-engine support + accountant
+      validation. Identification flags default to a standard VAT payer; adjust
+      per the taxpayer's real status.
+    -->
+    <template id="dph_2025">
+        <dokument>
+            <hlavicka>
+                <identifikacneCislo>
+                    <kodStatu>SK</kodStatu>
+                    <cislo t-out="sk_ic_dph_cislo"/>
+                </identifikacneCislo>
+                <dic t-out="sk_dic"/>
+                <danovyUrad t-out="company.l10n_cssk_tax_authority_id.submission_code or ''"/>
+                <nevzniklaPov>0</nevzniklaPov>
+                <typDP>
+                    <rdp t-out="'1' if statement.statement_type_id.fa_xml_value == 'R' else '0'"/>
+                    <odp t-out="'1' if statement.statement_type_id.fa_xml_value == 'O' else '0'"/>
+                    <ddp t-out="'1' if statement.statement_type_id.fa_xml_value == 'D' else '0'"/>
+                    <datumZisteniaDdp t-out="statement.discovery_date.strftime('%d.%m.%Y') if statement.discovery_date and statement.statement_type_id.fa_xml_value == 'D' else ''"/>
+                </typDP>
+                <osoba>
+                    <platitel>1</platitel>
+                    <registrovana>0</registrovana>
+                    <inaPovinna>0</inaPovinna>
+                    <zdanitelna>0</zdanitelna>
+                    <zastupca>0</zastupca>
+                    <zastupca69aa>0</zastupca69aa>
+                </osoba>
+                <zdanObd>
+                    <mesiac t-out="str(statement.date_from.month) if statement.period_type == 'month' else ''"/>
+                    <stvrtrok t-out="str((statement.date_from.month - 1) // 3 + 1) if statement.period_type == 'quarter' else ''"/>
+                    <rok t-out="str(statement.date_from.year)"/>
+                </zdanObd>
+                <meno>
+                    <riadok t-out="company.name or ''"/>
+                </meno>
+                <adresa>
+                    <ulica t-out="company.street or ''"/>
+                    <cislo t-out="company.street2 or ''"/>
+                    <psc t-out="company.zip or ''"/>
+                    <obec t-out="company.city or ''"/>
+                    <telefon t-out="company.phone or ''"/>
+                    <email t-out="company.email or ''"/>
+                </adresa>
+                <opravnenaOsoba>
+                    <menoPriezvisko/>
+                    <telefon/>
+                    <email/>
+                </opravnenaOsoba>
+                <datumVyhlasenia/>
+            </hlavicka>
+            <telo>
+                <r01 t-out="values_fmt.get('r01', '')"/>
+                <r01a t-out="values_fmt.get('r01a', '')"/>
+                <r02 t-out="values_fmt.get('r02', '')"/>
+                <r02a t-out="values_fmt.get('r02a', '')"/>
+                <r03 t-out="values_fmt.get('r03', '')"/>
+                <r04 t-out="values_fmt.get('r04', '')"/>
+                <r05 t-out="values_fmt.get('r05', '')"/>
+                <r05a t-out="values_fmt.get('r05a', '')"/>
+                <r06 t-out="values_fmt.get('r06', '')"/>
+                <r06a t-out="values_fmt.get('r06a', '')"/>
+                <r07 t-out="values_fmt.get('r07', '')"/>
+                <r08 t-out="values_fmt.get('r08', '')"/>
+                <r09 t-out="values_fmt.get('r09', '')"/>
+                <r09a t-out="values_fmt.get('r09a', '')"/>
+                <r09b t-out="values_fmt.get('r09b', '')"/>
+                <r10 t-out="values_fmt.get('r10', '')"/>
+                <r10a t-out="values_fmt.get('r10a', '')"/>
+                <r10b t-out="values_fmt.get('r10b', '')"/>
+                <r11 t-out="values_fmt.get('r11', '')"/>
+                <r11a t-out="values_fmt.get('r11a', '')"/>
+                <r11b t-out="values_fmt.get('r11b', '')"/>
+                <r11c t-out="values_fmt.get('r11c', '')"/>
+                <r11d t-out="values_fmt.get('r11d', '')"/>
+                <r11e t-out="values_fmt.get('r11e', '')"/>
+                <r12 t-out="values_fmt.get('r12', '')"/>
+                <r12a t-out="values_fmt.get('r12a', '')"/>
+                <r12b t-out="values_fmt.get('r12b', '')"/>
+                <r12c t-out="values_fmt.get('r12c', '')"/>
+                <r12d t-out="values_fmt.get('r12d', '')"/>
+                <r12e t-out="values_fmt.get('r12e', '')"/>
+                <r13 t-out="values_fmt.get('r13', '')"/>
+                <r14 t-out="values_fmt.get('r14', '')"/>
+                <r15 t-out="values_fmt.get('r15', '')"/>
+                <r16 t-out="values_fmt.get('r16', '')"/>
+                <r17 t-out="values_fmt.get('r17', '')"/>
+                <!-- r18/r18a/r19 export the per-rate TOTAL deduction (odpočítanie dane
+                     celkom), not the self-assessment component: per the DPHv25 poučenie
+                     (body 35/37) r18/18a/19 are the total deductible, r20/20a/21 etc. the
+                     domestic/import/customs breakdowns. The totals are the internal
+                     r18_total/r18a_total/r19_total aggregates. -->
+                <r18 t-out="values_fmt.get('r18_total', '')"/>
+                <r18a t-out="values_fmt.get('r18a_total', '')"/>
+                <r19 t-out="values_fmt.get('r19_total', '')"/>
+                <r20 t-out="values_fmt.get('r20', '')"/>
+                <r20a t-out="values_fmt.get('r20a', '')"/>
+                <r21 t-out="values_fmt.get('r21', '')"/>
+                <r22 t-out="values_fmt.get('r22', '')"/>
+                <r22a t-out="values_fmt.get('r22a', '')"/>
+                <r23 t-out="values_fmt.get('r23', '')"/>
+                <r23a t-out="values_fmt.get('r23a', '')"/>
+                <r23b t-out="values_fmt.get('r23b', '')"/>
+                <r23c t-out="values_fmt.get('r23c', '')"/>
+                <r24 t-out="values_fmt.get('r24', '')"/>
+                <r25 t-out="values_fmt.get('r25', '')"/>
+                <r26 t-out="values_fmt.get('r26', '')"/>
+                <r27 t-out="values_fmt.get('r27', '')"/>
+                <r28 t-out="values_fmt.get('r28', '')"/>
+                <r29 t-out="values_fmt.get('r29', '')"/>
+                <r30 t-out="values_fmt.get('r30', '')"/>
+                <r31 t-out="values_fmt.get('r31', '')"/>
+                <r32 t-out="values_fmt.get('r32', '')"/>
+                <splneniePodmienok>0</splneniePodmienok>
+                <r33 t-out="values_fmt.get('r33', '')"/>
+                <r34 t-out="values_fmt.get('r34', '')"/>
+                <r35 t-out="values_fmt.get('r35', '')"/>
+                <r36 t-out="values_fmt.get('r36', '')"/>
+                <r37 t-out="values_fmt.get('r37', '')"/>
+            </telo>
+        </dokument>
+    </template>
+</odoo>

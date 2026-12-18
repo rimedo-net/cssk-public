@@ -5,45 +5,65 @@ Changelog
 All notable changes to **l10n_sk_invoice** are documented here.
 Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Changelog.
 
-[Unreleased]
-------------
-
-[18.0.1.0.5] — 2026-11-28
+[18.0.1.1.2] — 2026-12-16
 -------------------------
 
 Fixed
 ~~~~~
 
-- Tests: on 18.0 ``l10n_sk``'s ``vy_dod_eu`` ("0% EU", *Dodanie do EU*) has
-  no ``tax_scope``, so it is a supply of goods (§43). The two tests that used it
-  as the EU *service* tax now use a service-scoped 0 % tax. No code change.
-  Note: on 18.0 a 0 % EU invoice line without a product, or with a goods
-  product, still prints §43; services must carry a service product or a
-  service-scoped tax to get the §15 ods. 1 note.
+- The supplier's tax number in the document header says *DIČ*, not *Tax ID*.
 
-Carry-over to 18.0
-~~~~~~~~~~~~~~~~~~
+[18.0.1.1.1] — 2026-12-15
+-------------------------
 
-- **§43 vs §15 statutory note (2026-09-27).** The same compute exists on
-  18.0 (``models/account_move.py``: ``§43`` for any 0 % EU line). Port
-  ``_l10n_sk_zero_rated_kinds`` and its tests; check 18.0's ``l10n_sk`` tax
-  xmlids (``vy_eu_s`` / ``vy_eu_t``) before relying on them.
+Added
+~~~~~
+
+- Ported from 19.0: a warning on cash payments, the payment wizard and
+  cash-journal statement lines with a third-party partner above 5 000 €
+  (§ 4 zákona 394/2012 Z. z.), adding together the cash already paid on the
+  same invoices by payments and statement lines (§ 6 ods. 2). A statement
+  line also notes it in the chatter.
+- Czech catalogue and documentation (``doc/``), ported from 19.0.
 
 Fixed
 ~~~~~
 
-- **A zero-rated service to an EU customer printed the §43 goods exemption.**
-  The note keyed on "a 0 % tax and an EU customer with a VAT number", so a B2B
-  service — taxed in the customer's state under §15 ods. 1 with the customer
-  liable — was described as an exempt intra-Community supply of goods, next to
-  core's own "článok 196" reverse-charge note that says the opposite. Goods
-  and services are now told apart by the tax's scope (``0% EU M`` /
-  ``0% EU S``), falling back to the product type; a mixed invoice prints both
-  phrases. The triangular ``0% EU T`` no longer gets §43 (core's article 141
-  note stands), and §47 is cited only for exported goods, since a service to a
-  non-EU customer is outside Slovak VAT rather than exempt.
+- The cash limit warning is in the user's language outside a web request too.
 
-[19.0.1.0.3] — 2026-09-15
+[18.0.1.1.0] — 2026-12-15
+-------------------------
+
+Fixed
+~~~~~
+
+- A zero-rated supply to an EU customer cites § 43 for goods and § 15 ods. 1 for
+  services, and § 47 is cited for the export of goods only. Ported from 19.0.
+- The statutory note on the invoice form spans the full row, label included.
+
+[18.0.1.0.3] — 2026-11-02
+-------------------------
+
+Fixed
+~~~~~
+
+- Printing an invoice failed: the customer DIČ read ``l10n_cssk_dic``, a
+  field 18.0 no longer has. It prints ``l10n_sk_base``'s ``l10n_sk_dic``, and
+  the module now depends on ``l10n_sk_base``.
+
+[18.0.1.0.2] — 2026-11-02
+-------------------------
+
+Fixed
+~~~~~
+
+- Invoices print **IČO** before the company registry number of the supplier
+  and the customer. Core l10n_sk hardcodes "ID:" in six places (and its own
+  sk.po translates it as "ID:"); they now print the party's
+  ``company_registry_label`` - IČO for Slovak and Czech parties through
+  l10n_cssk_core, the core label for other countries. Ported from 19.0.1.0.5.
+
+[18.0.1.0.1] — 2026-09-17
 -------------------------
 
 Fixed
@@ -52,42 +72,9 @@ Fixed
 - **``l10n_cssk_payment_symbols`` is now a declared dependency.** The module
   reads and writes the VS/KS/SS fields (``l10n_cssk_variable_symbol`` and
   siblings) but only received them transitively, through
-  ``l10n_cssk_core``, which still depends on the symbols module solely
-  because the fields used to live there. Declaring it directly lets that
-  legacy dependency be dropped from core without breaking this module.
-
-[19.0.1.0.2] — 2026-09-13
--------------------------
-
-Fixed
-~~~~~
-
-- **Terms the translation catalogue never carried.** Strings that reach the
-  user were absent from the template — a field with no ``string=``, a mixin
-  field addressed to the abstract model's ``ir.model.fields`` row rather
-  than each concrete one, or a whole category the offline exporter never
-  emitted. An absent term cannot be translated and shows English in an
-  otherwise Slovak screen. The template and the catalogues now carry them,
-  and the Slovak is written.
-
-[19.0.1.0.1] — 2026-09-13
--------------------------
-
-Fixed
-~~~~~
-
-- Slovak catalogue completed. Terms already stated in Slovak in the source are
-  deliberately left untranslated — the source IS the translation, per the
-  hybrid convention for these modules — so an empty ``msgstr`` there is correct
-  rather than missing.
-
-Changed
-~~~~~~~
-
-- Relicensed to **AGPL-3**. Part of a repository-wide move to a single licence:
-  everything Data Dance authors is AGPL-3 except the modules that depend on Odoo
-  Enterprise, which OEEL forbids from carrying it. What differs between modules
-  is now whether they are published, not how they are licensed.
+  ``l10n_cssk_core``, which depended on the symbols module solely because
+  the fields used to live there. Declaring it directly lets that legacy
+  dependency be dropped from core without breaking this module.
 
 [19.0.1.0.0] — 2026-07-04
 -------------------------

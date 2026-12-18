@@ -1,9 +1,11 @@
 # Copyright 2026 Data Dance s.r.o.
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
+import json
+
 from odoo import Command, fields
 from odoo.exceptions import ValidationError
-from odoo.tests import tagged
+from odoo.tests import Form, tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
@@ -41,14 +43,182 @@ class TestPaymentSymbols(AccountTestInvoicingCommon):
         bill = self._invoice(move_type="in_invoice", ref="FA-2026/00042")
         self.assertEqual(bill.l10n_cssk_variable_symbol, "202600042")
 
+    def test_vs_typed_on_draft_survives_posting(self):
+        invoice = self._invoice()
+        invoice.l10n_cssk_variable_symbol = "555"
+        invoice.action_post()
+        self.assertEqual(invoice.l10n_cssk_variable_symbol, "555")
+        self.assertTrue(invoice.l10n_cssk_variable_symbol_manual)
+
+    def test_vs_typed_on_posted_survives_recompute(self):
+        invoice = self._invoice()
+        invoice.action_post()
+        invoice.l10n_cssk_variable_symbol = "1234567890"
+        # any dependency change re-runs the compute
+        invoice.ref = "PO-77"
+        self.assertEqual(invoice.l10n_cssk_variable_symbol, "1234567890")
+
+    def test_vs_cleared_follows_the_number_again(self):
+        invoice = self._invoice()
+        invoice.l10n_cssk_variable_symbol = "555"
+        invoice.l10n_cssk_variable_symbol = False
+        self.assertFalse(invoice.l10n_cssk_variable_symbol_manual)
+        invoice.action_post()
+        digits = "".join(ch for ch in invoice.name if ch.isdigit())[-10:]
+        self.assertEqual(invoice.l10n_cssk_variable_symbol, digits)
+
+    def test_vs_not_copied_to_duplicate(self):
+        invoice = self._invoice()
+        invoice.l10n_cssk_variable_symbol = "555"
+        duplicate = invoice.copy()
+        self.assertFalse(duplicate.l10n_cssk_variable_symbol_manual)
+        duplicate.action_post()
+        digits = "".join(ch for ch in duplicate.name if ch.isdigit())[-10:]
+        self.assertEqual(duplicate.l10n_cssk_variable_symbol, digits)
+
+    def test_vs_vendor_bill_ref_fills_only_empty(self):
+        bill = self._invoice(move_type="in_invoice", ref="FA-2026/00042")
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "202600042")
+        # a filled VS is kept when the reference changes
+        bill.ref = "FA-2026/00043"
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "202600042")
+        # an empty VS is filled from the reference
+        bill.l10n_cssk_variable_symbol = False
+        bill.ref = "FA-2026/00044"
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "202600044")
+
+    def test_vs_vendor_bill_without_ref_filled_later(self):
+        bill = self._invoice(move_type="in_invoice")
+        self.assertFalse(bill.l10n_cssk_variable_symbol)
+        bill.ref = "FA-2026/00042"
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "202600042")
+
+    def test_vs_kept_when_move_type_changes(self):
+        bill = self._invoice(move_type="in_invoice", ref="FA-2026/00042")
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "202600042")
+        bill.move_type = "in_refund"
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "202600042")
+
     def test_vs_vendor_bill_prefers_payment_reference(self):
         # A received e-invoice: BT-1 (ref) is the invoice number, BT-83
         # (payment_reference) the VS the supplier wants to be paid with.
+        bill = self._invoice(
+            move_type="in_invoice", ref="QA-DS-2026-0001",
+            payment_reference="2026000101",
+        )
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "2026000101")
+        bill.ref = "QA-DS-2026-0002"
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "2026000101")
+
+    def test_vs_vendor_bill_payment_reference_fills_only_empty(self):
         bill = self._invoice(move_type="in_invoice", ref="QA-DS-2026-0001")
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "20260001")
+        # filled automatically, kept all the same
+        bill.payment_reference = "2026000101"
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "20260001")
+        bill.action_post()
+        bill.payment_reference = "2026000102"
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "20260001")
+
+    def test_vs_vendor_bill_empty_filled_from_later_payment_reference(self):
+        bill = self._invoice(move_type="in_invoice")
+        self.assertFalse(bill.l10n_cssk_variable_symbol)
         bill.payment_reference = "2026000101"
         self.assertEqual(bill.l10n_cssk_variable_symbol, "2026000101")
-        bill.payment_reference = "no digits"
+        self.assertFalse(bill.l10n_cssk_variable_symbol_manual)
+        bill.ref = "QA-DS-2026-0001"
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "2026000101")
+
+    def test_vs_of_issued_invoice_ignores_payment_reference(self):
+        """An imported invoice may carry a symbol unlike its number."""
+        invoice = self._invoice()
+        invoice.action_post()
+        self.env.cr.execute(
+            "UPDATE account_move SET l10n_cssk_variable_symbol = '4711' WHERE id = %s",
+            (invoice.id,),
+        )
+        invoice.invalidate_recordset(["l10n_cssk_variable_symbol"])
+        invoice.payment_reference = "2026000101"
+        self.assertEqual(invoice.l10n_cssk_variable_symbol, "4711")
+
+    def test_vs_typed_on_vendor_bill_survives_payment_reference(self):
+        bill = self._invoice(move_type="in_invoice", ref="QA-DS-2026-0001")
+        bill.l10n_cssk_variable_symbol = "777"
+        bill.payment_reference = "2026000101"
+        bill.ref = "QA-DS-2026-0002"
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "777")
+
+    def _bill_form(self, **values):
+        form = Form(
+            self.env["account.move"].with_context(default_move_type="in_invoice")
+        )
+        form.partner_id = self.partner_a
+        form.invoice_date = fields.Date.from_string("2026-07-01")
+        for name, value in values.items():
+            setattr(form, name, value)
+        return form
+
+    def test_form_vs_from_ref_is_not_typed(self):
+        """A form sends the computed symbol too; that does not make it typed."""
+        bill = self._bill_form(ref="QA-DS-2026-0001").save()
         self.assertEqual(bill.l10n_cssk_variable_symbol, "20260001")
+        self.assertFalse(bill.l10n_cssk_variable_symbol_manual)
+        with Form(bill) as form:
+            form.payment_reference = "2026000101"
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "20260001")
+
+    def test_form_payment_reference_fills_empty_vs(self):
+        form = self._bill_form(payment_reference="2026000101")
+        self.assertEqual(form.l10n_cssk_variable_symbol, "2026000101")
+        form.ref = "QA-DS-2026-0001"
+        bill = form.save()
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "2026000101")
+        self.assertFalse(bill.l10n_cssk_variable_symbol_manual)
+
+    def test_form_typed_vs_survives_references_before_saving(self):
+        form = self._bill_form(ref="QA-DS-2026-0001")
+        form.l10n_cssk_variable_symbol = "777"
+        form.payment_reference = "2026000101"
+        self.assertEqual(form.l10n_cssk_variable_symbol, "777")
+        form.ref = "QA-DS-2026-0002"
+        bill = form.save()
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "777")
+        self.assertTrue(bill.l10n_cssk_variable_symbol_manual)
+        with Form(bill) as form:
+            form.payment_reference = "2026000202"
+        self.assertEqual(bill.l10n_cssk_variable_symbol, "777")
+
+    def test_form_zero_vs_leaves_room_for_the_bill_reference(self):
+        form = self._bill_form(payment_reference="/VS0/SS1/KS")
+        self.assertFalse(form.l10n_cssk_variable_symbol)
+        form.ref = "FA-42"
+        self.assertEqual(form.l10n_cssk_variable_symbol, "42")
+        self.assertEqual(form.save().l10n_cssk_variable_symbol, "42")
+
+    def test_form_vs_typed_first(self):
+        form = self._bill_form(l10n_cssk_variable_symbol="777")
+        form.ref = "QA-DS-2026-0001"
+        form.payment_reference = "2026000101"
+        self.assertEqual(form.save().l10n_cssk_variable_symbol, "777")
+
+    def test_vs_from_structured_payment_reference(self):
+        for reference, expected in (
+            ("/VS2026000101/SS/KS0308", "2026000101"),
+            ("?/VS53155/SS77/KS", "53155"),
+            ("VS: 4455 KS 0308", "4455"),
+            ("2026000101 KS0308", "2026000101"),
+            ("KS2026001", "2026001"),
+            # no variable symbol in it: the bill reference decides
+            ("/VS/SS55510022/KS0308", "42"),
+            # zeros only: no symbol, the bill reference decides
+            ("/VS0/SS1/KS", "42"),
+            ("/VS0000000000/SS0000000000/KS0308", "42"),
+            ("000", "42"),
+        ):
+            bill = self._invoice(
+                move_type="in_invoice", ref="FA-42", payment_reference=reference
+            )
+            self.assertEqual(bill.l10n_cssk_variable_symbol, expected, reference)
 
     def test_refund_vs_policy_own_and_origin(self):
         invoice = self._invoice()
@@ -115,11 +285,14 @@ class TestPaymentSymbols(AccountTestInvoicingCommon):
         self.assertEqual(line.payment_ref, "20260042 - test transfer")
 
     def test_st_line_extract_from_transaction_details(self):
-        # upstream PR #275611 key, nested one level down
+        # upstream PR #275611 key, nested one level down; passed as a JSON
+        # string — the convention of the 18.0 EE bank connectors, whose
+        # create() override json.loads()es the field and would crash on a
+        # bare dict (the extraction probe handles both forms)
         line = self._st_line(
-            transaction_details={
+            transaction_details=json.dumps({
                 "remittance": {"variable_code": "990011", "ks": "0308"},
-            },
+            }),
         )
         self.assertEqual(line.variable_symbol, "990011")
         self.assertEqual(line.constant_symbol, "0308")
@@ -231,3 +404,50 @@ class TestPaymentSymbols(AccountTestInvoicingCommon):
         payment = self._register_payment(bill)
         with self.assertRaises(ValidationError):
             payment.l10n_cssk_constant_symbol = "12345"
+
+    # ------------------------------------------------------------------
+    # the variable-symbol matcher both reconciliation bridges share
+    # ------------------------------------------------------------------
+    def _posted_with_vs(self, vs, amount=100.0, partner=None):
+        invoice = self._invoice(
+            partner_id=(partner or self.partner_a).id,
+            invoice_line_ids=[Command.create({
+                "name": "Služba", "quantity": 1, "price_unit": amount,
+                "tax_ids": [Command.clear()],
+            })],
+        )
+        invoice.action_post()
+        invoice.l10n_cssk_variable_symbol = vs
+        return invoice
+
+    def _bank_line(self, amount, vs, partner=None):
+        return self.env["account.bank.statement.line"].create({
+            "journal_id": self.company_data["default_journal_bank"].id,
+            "date": fields.Date.from_string("2026-07-10"),
+            "amount": amount,
+            "payment_ref": "Platba",
+            "variable_symbol": vs,
+            "partner_id": partner.id if partner else False,
+        })
+
+    def test_vs_match_two_documents_of_one_amount_is_ambiguous(self):
+        """Two sale journals can both issue …00001: same VS, same amount, and
+        nothing on an unidentified bank line says which was paid
+        (cssk-public#7)."""
+        self._posted_with_vs("2026000001")
+        self._posted_with_vs("2026000001", partner=self.partner_b)
+        line = self._bank_line(100.0, "2026000001")
+        self.assertFalse(line._l10n_cssk_find_vs_counterpart_amls())
+
+    def test_vs_match_the_amount_still_tells_two_documents_apart(self):
+        self._posted_with_vs("2026000002", amount=100.0)
+        second = self._posted_with_vs("2026000002", amount=250.0,
+                                      partner=self.partner_b)
+        line = self._bank_line(250.0, "2026000002")
+        self.assertEqual(line._l10n_cssk_find_vs_counterpart_amls().move_id, second)
+
+    def test_vs_match_a_known_payer_settles_it(self):
+        self._posted_with_vs("2026000003")
+        second = self._posted_with_vs("2026000003", partner=self.partner_b)
+        line = self._bank_line(100.0, "2026000003", partner=self.partner_b)
+        self.assertEqual(line._l10n_cssk_find_vs_counterpart_amls().move_id, second)

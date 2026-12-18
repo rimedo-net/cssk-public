@@ -5,6 +5,19 @@ Changelog
 All notable changes to **edi_base** are documented here.
 Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Changelog.
 
+[18.0.1.10.1] — 2026-12-15
+--------------------------
+
+Fixed
+~~~~~
+
+- EDI messages are visible only in the user's companies (record rule).
+- A document the access point definitively refused (``delivery_refused``) can be
+  sent again without confirming that it was not received.
+- The send cron tells the connector it is sending in a savepoint
+  (``edi_send_cron``), so that it does not roll it back.
+- Stored XML is read without resolving entities.
+
 [18.0.1.10.0] — 2026-12-02
 --------------------------
 

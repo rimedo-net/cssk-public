@@ -130,3 +130,147 @@ class TestSkInvoice(AccountTestInvoicingCommon):
             self.skipTest("the SK chart ships no triangular tax here")
         inv = self._invoice(self.eu_partner, triangular)
         self.assertNotIn("§43", inv.l10n_sk_legal_notes or "")
+
+
+@tagged("post_install", "-at_install")
+class TestSkInvoiceRegistryLabel(AccountTestInvoicingCommon):
+    """Core l10n_sk prints the registry number as "ID:" (and translates it as
+    "ID:"); a Slovak invoice must say IČO for the supplier and the customer."""
+
+    @classmethod
+    @AccountTestInvoicingCommon.setup_country("sk")
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.company = cls.company_data["company"]
+        cls.company.country_id = cls.env.ref("base.sk")
+        cls.company.company_registry = "11111119"
+        cls.customer = cls.env["res.partner"].with_context(no_vat_validation=True).create({
+            "name": "Košice a.s.", "is_company": True,
+            "country_id": cls.env.ref("base.sk").id, "company_registry": "12345679"})
+
+    def _html(self, lang="en_US"):
+        inv = self.init_invoice("out_invoice", partner=self.customer, amounts=[100.0], post=True)
+        return self.env["ir.actions.report"].with_context(lang=lang)._render_qweb_html(
+            "account.account_invoices", inv.ids)[0].decode()
+
+    def test_supplier_and_customer_say_ico(self):
+        html = self._html()
+        for registry in ("11111119", "12345679"):
+            self.assertRegex(html, r"IČO:\s*<span[^>]*>\s*%s" % registry)
+        self.assertNotRegex(html, r"\bID:\s*<span")
+
+    def test_supplier_dic_is_called_dic(self):
+        self.company.income_tax_id = "2022749619"
+        html = self._html()
+        self.assertRegex(html, r"DIČ:\s*<span[^>]*>\s*2022749619")
+        self.assertNotIn("Tax ID:", html)
+
+    def test_supplier_vat_is_printed_once(self):
+        """Core's layout prints the company VAT; l10n_sk printed it again.
+
+        Odoo removed l10n_sk's own line in 18.0 on 2026-11-12 (d293daff5b).
+        This module does not remove it itself: a missing xpath target is a
+        hard error. On an older Odoo the VAT prints twice, which is the
+        checkout and not this module, so the test is skipped there.
+        """
+        core = self.env.ref("l10n_sk.vat_registry_tax_id_external_layout")
+        if "company.vat" in core.arch_db:
+            self.skipTest("this Odoo 18.0 predates d293daff5b (2026-11-12)")
+        self.company.with_context(no_vat_validation=True).vat = "SK2022749619"
+        self.assertEqual(self._html().count("SK2022749619"), 1)
+
+
+@tagged("post_install", "-at_install")
+class TestSkCashLimit(AccountTestInvoicingCommon):
+    @classmethod
+    @AccountTestInvoicingCommon.setup_country("sk")
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.cash = cls.env["account.journal"].search(
+            [("company_id", "=", cls.company_data["company"].id), ("type", "=", "cash")],
+            limit=1,
+        )
+
+    def _invoice(self, amount):
+        return self.init_invoice(
+            "out_invoice", amounts=[amount], post=True, taxes=self.env["account.tax"]
+        )
+
+    def _wizard(self, invoice, amount):
+        return (
+            self.env["account.payment.register"]
+            .with_context(active_model="account.move", active_ids=invoice.ids)
+            .create({"journal_id": self.cash.id, "amount": amount})
+        )
+
+    def test_exactly_the_limit_is_allowed(self):
+        wizard = self._wizard(self._invoice(5000.0), 5000.0)
+        self.assertFalse(wizard.l10n_sk_cash_limit_warning)
+
+    def test_above_the_limit_warns(self):
+        wizard = self._wizard(self._invoice(5000.01), 5000.01)
+        self.assertIn("394/2012", wizard.l10n_sk_cash_limit_warning)
+
+    def test_the_warning_is_in_the_user_s_language(self):
+        """It was built where Odoo could not read the language and came
+        out English outside a web request."""
+        if not self.env["res.lang"].search([("code", "=", "sk_SK")]):
+            self.skipTest("Slovak is not loaded")
+        invoice = self._invoice(5000.01)
+        english = self._wizard(invoice, 5000.01).with_context(
+            lang="en_US").l10n_sk_cash_limit_warning
+        wizard = self._wizard(invoice, 5000.01).with_context(lang="sk_SK")
+        wizard.invalidate_recordset(["l10n_sk_cash_limit_warning"])
+        slovak = wizard.l10n_sk_cash_limit_warning
+        self.assertIn("394/2012", slovak)
+        self.assertIn("Platby v hotovosti", slovak)
+        self.assertNotEqual(slovak, english)
+
+    def test_split_payments_are_added_together(self):
+        invoice = self._invoice(6000.0)
+        self._wizard(invoice, 3000.0)._create_payments()
+        self.assertTrue(self._wizard(invoice, 2500.0).l10n_sk_cash_limit_warning)
+
+    def test_bank_payment_is_not_limited(self):
+        invoice = self._invoice(9000.0)
+        bank = self.company_data["default_journal_bank"]
+        wizard = self._wizard(invoice, 9000.0)
+        wizard.journal_id = bank
+        self.assertFalse(wizard.l10n_sk_cash_limit_warning)
+
+    def _cash_line(self, amount, partner=None, **vals):
+        values = {
+            "journal_id": self.cash.id,
+            "date": "2026-06-08",
+            "payment_ref": "Hotovosť",
+            "amount": amount,
+            "partner_id": (partner or self.partner_a).id if partner is not False else False,
+        }
+        values.update(vals)
+        return self.env["account.bank.statement.line"].create(values)
+
+    def _reconcile(self, st_line, invoice):
+        _liquidity, suspense, _other = st_line._seek_for_lines()
+        receivable = invoice.line_ids.filtered(
+            lambda line: line.account_id.account_type == "asset_receivable"
+        )
+        suspense.with_context(skip_readonly_check=True).account_id = receivable.account_id
+        (suspense + receivable).reconcile()
+
+    def test_cash_statement_line_above_the_limit_warns_in_the_chatter(self):
+        line = self._cash_line(5000.01)
+        self.assertIn("394/2012", line.l10n_sk_cash_limit_warning)
+        self.assertIn("394/2012", line.move_id.message_ids[:1].body)
+
+    def test_cash_out_without_a_partner_is_not_a_payment(self):
+        line = self._cash_line(-9000.0, partner=False)
+        self.assertFalse(line.l10n_sk_cash_limit_warning)
+
+    def test_statement_line_and_payment_add_up(self):
+        invoice = self._invoice(6000.0)
+        line = self._cash_line(3000.0)
+        self.assertFalse(line.l10n_sk_cash_limit_warning)
+        self._reconcile(line, invoice)
+        self.assertEqual(invoice.amount_residual, 3000.0)
+        self.assertTrue(self._wizard(invoice, 2500.0).l10n_sk_cash_limit_warning)
+        self.assertFalse(self._wizard(invoice, 1500.0).l10n_sk_cash_limit_warning)

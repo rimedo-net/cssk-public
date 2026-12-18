@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!--
+        Slovak time-off types, each tagged with a stable payroll code
+        (l10n_sk_payroll_code) the salary rules key on. The payroll engine's
+        _compute_leave_days (overridden in models/hr_payslip.py) turns a
+        validated hr.leave of one of these types into a worked-day line keyed
+        by that code:
+
+          DOVOLENKA  holiday          paid at priemerný zárobok (insurable+tax)
+          PN         sickness         employer sick-pay náhrada (days 1..14)
+          OCR        family care      unpaid (Sociálna poisťovňa pays)
+          NEPLATENE  unpaid leave     unpaid -> BASIC prorates
+          OBSTACLE   paid obstacle    paid at priemerný zárobok (insurable+tax)
+
+        requires_allocation='no' keeps them usable without an allocation step;
+        request_unit='day' so a full-day absence maps to whole worked days.
+        These are starter types — a deployment may re-tag its own leave types
+        by setting l10n_sk_payroll_code instead.
+    -->
+    <record id="l10n_sk_leave_type_dovolenka" model="hr.leave.type">
+        <field name="name">Holiday</field>
+        <field name="l10n_sk_payroll_code">DOVOLENKA</field>
+        <field name="country_id" ref="base.sk"/>
+        <field name="company_id" eval="False"/>
+        <field name="requires_allocation">no</field>
+        <field name="request_unit">day</field>
+        <field name="leave_validation_type">no_validation</field>
+    </record>
+
+    <record id="l10n_sk_leave_type_pn" model="hr.leave.type">
+        <field name="name">Sick Leave (PN)</field>
+        <field name="l10n_sk_payroll_code">PN</field>
+        <field name="country_id" ref="base.sk"/>
+        <field name="company_id" eval="False"/>
+        <field name="requires_allocation">no</field>
+        <field name="request_unit">day</field>
+        <field name="leave_validation_type">no_validation</field>
+    </record>
+
+    <record id="l10n_sk_leave_type_ocr" model="hr.leave.type">
+        <field name="name">Family Care (OČR)</field>
+        <field name="l10n_sk_payroll_code">OCR</field>
+        <field name="country_id" ref="base.sk"/>
+        <field name="company_id" eval="False"/>
+        <field name="requires_allocation">no</field>
+        <field name="request_unit">day</field>
+        <field name="leave_validation_type">no_validation</field>
+    </record>
+
+    <record id="l10n_sk_leave_type_neplatene" model="hr.leave.type">
+        <field name="name">Unpaid Leave</field>
+        <field name="l10n_sk_payroll_code">NEPLATENE</field>
+        <field name="country_id" ref="base.sk"/>
+        <field name="company_id" eval="False"/>
+        <field name="requires_allocation">no</field>
+        <field name="request_unit">day</field>
+        <field name="leave_validation_type">no_validation</field>
+    </record>
+
+    <record id="l10n_sk_leave_type_obstacle" model="hr.leave.type">
+        <field name="name">Paid Work Obstacle</field>
+        <field name="l10n_sk_payroll_code">OBSTACLE</field>
+        <field name="country_id" ref="base.sk"/>
+        <field name="company_id" eval="False"/>
+        <field name="requires_allocation">no</field>
+        <field name="request_unit">day</field>
+        <field name="leave_validation_type">no_validation</field>
+    </record>
+
+    <!-- Ported from 19.0. Three families, none of which needs a money rule
+         beyond the § 142 one:
+
+           § 142 employer-side obstacles — their own codes, because the four
+                 reasons carry four different statutory rates
+           § 166 materská / rodičovská / otcovská — the employer pays nothing,
+                 these are dávky of the Sociálna poisťovňa, so they behave
+                 like OČR
+           §§ 136-140 general interest and study leave, plus karanténa — each
+                 rides an EXISTING code, so the payslip treats it as the
+                 bucket it belongs to and the separate type is for recording
+
+         § 140 ships paid AND unpaid variants because the statute leaves paid
+         study leave to the employer. Karanténa carries the PN code because
+         the money is identical to a sickness. -->
+    <record id="l10n_sk_leave_type_employer_prestoj" model="hr.leave.type">
+        <field name="name">Employer Obstacle — Downtime / prestoj (§ 142 ods. 1)</field>
+        <field name="l10n_sk_payroll_code">PREKAZKA_PRESTOJ</field>
+        <field name="country_id" ref="base.sk"/>
+        <field name="company_id" eval="False"/>
+        <field name="requires_allocation">no</field>
+        <field name="request_unit">day</field>
+        <field name="leave_validation_type">no_validation</field>
+    </record>
+    <record id="l10n_sk_leave_type_employer_pocasie" model="hr.leave.type">
+        <field name="name">Employer Obstacle — Adverse Weather (§ 142 ods. 2)</field>
+        <field name="l10n_sk_payroll_code">PREKAZKA_POCASIE</field>
+        <field name="country_id" ref="base.sk"/>
+        <field name="company_id" eval="False"/>
+        <field name="requires_allocation">no</field>
+        <field name="request_unit">day</field>
+        <field name="leave_validation_type">no_validation</field>
+    </record>
+    <record id="l10n_sk_leave_type_employer_ine" model="hr.leave.type">
+        <field name="name">Employer Obstacle — Other (§ 142 ods. 3)</field>
+        <field name="l10n_sk_payroll_code">PREKAZKA_INE</field>
+        <field name="country_id" ref="base.sk"/>
+        <field name="company_id" eval="False"/>
+        <field name="requires_allocation">no</field>
+        <field name="request_unit">day</field>
+        <field name="leave_validation_type">no_validation</field>
+    </record>
+    <record id="l10n_sk_leave_type_employer_vazne" model="hr.leave.type">
+        <field name="name">Employer Obstacle — Serious Operational Reasons (§ 142 ods. 4)</field>
+        <field name="l10n_sk_payroll_code">PREKAZKA_VAZNE</field>
+        <field name="country_id" ref="base.sk"/>
+        <field name="company_id" eval="False"/>
+        <field name="requires_allocation">no</field>
+        <field name="request_unit">day</field>
+        <field name="leave_validation_type">no_validation</field>
+    </record>
+    <record id="l10n_sk_leave_type_materska" model="hr.leave.type">
+        <field name="name">Maternity Leave (materská, § 166 ods. 1)</field>
+        <field name="l10n_sk_payroll_code">MATERSKA</field>
+        <field name="country_id" ref="base.sk"/>
+        <field name="company_id" eval="False"/>
+        <field name="requires_allocation">no</field>
+        <field name="request_unit">day</field>
+        <field name="leave_validation_type">no_validation</field>
+    </record>
+    <record id="l10n_sk_leave_type_rodicovska" model="hr.leave.type">
+        <field name="name">Parental Leave (rodičovská, § 166 ods. 2)</field>
+        <field name="l10n_sk_payroll_code">RODICOVSKA</field>
+        <field name="country_id" ref="base.sk"/>
+        <field name="company_id" eval="False"/>
+        <field name="requires_allocation">no</field>
+        <field name="request_unit">day</field>
+        <field name="leave_validation_type">no_validation</field>
+    </record>
+    <record id="l10n_sk_leave_type_otcovska" model="hr.leave.type">
+        <field name="name">Paternity Leave (otcovská, § 166 ods. 3)</field>
+        <field name="l10n_sk_payroll_code">OTCOVSKA</field>
+        <field name="country_id" ref="base.sk"/>
+        <field name="company_id" eval="False"/>
+        <field name="requires_allocation">no</field>
+        <field name="request_unit">day</field>
+        <field name="leave_validation_type">no_validation</field>
+    </record>
+    <record id="l10n_sk_leave_type_darovanie_krvi" model="hr.leave.type">
+        <field name="name">Blood Donation (darovanie krvi, § 138)</field>
+        <field name="l10n_sk_payroll_code">OBSTACLE</field>
+        <field name="country_id" ref="base.sk"/>
+        <field name="company_id" eval="False"/>
+        <field name="requires_allocation">no</field>
+        <field name="request_unit">day</field>
+        <field name="leave_validation_type">no_validation</field>
+    </record>
+    <record id="l10n_sk_leave_type_verejna_funkcia" model="hr.leave.type">
+        <field name="name">Public Office (výkon verejnej funkcie, § 136)</field>
+        <field name="l10n_sk_payroll_code">OBSTACLE</field>
+        <field name="country_id" ref="base.sk"/>
+        <field name="company_id" eval="False"/>
+        <field name="requires_allocation">no</field>
+        <field name="request_unit">day</field>
+        <field name="leave_validation_type">no_validation</field>
+    </record>
+    <record id="l10n_sk_leave_type_obcianska_povinnost" model="hr.leave.type">
+        <field name="name">Civic Duty (občianska povinnosť, § 137)</field>
+        <field name="l10n_sk_payroll_code">OBSTACLE</field>
+        <field name="country_id" ref="base.sk"/>
+        <field name="company_id" eval="False"/>
+        <field name="requires_allocation">no</field>
+        <field name="request_unit">day</field>
+        <field name="leave_validation_type">no_validation</field>
+    </record>
+    <record id="l10n_sk_leave_type_vzdelavanie" model="hr.leave.type">
+        <field name="name">Study Leave, paid (vzdelávanie, § 140)</field>
+        <field name="l10n_sk_payroll_code">OBSTACLE</field>
+        <field name="country_id" ref="base.sk"/>
+        <field name="company_id" eval="False"/>
+        <field name="requires_allocation">no</field>
+        <field name="request_unit">day</field>
+        <field name="leave_validation_type">no_validation</field>
+    </record>
+    <record id="l10n_sk_leave_type_vzdelavanie_unpaid" model="hr.leave.type">
+        <field name="name">Study Leave, unpaid (vzdelávanie, § 140)</field>
+        <field name="l10n_sk_payroll_code">NEPLATENE</field>
+        <field name="country_id" ref="base.sk"/>
+        <field name="company_id" eval="False"/>
+        <field name="requires_allocation">no</field>
+        <field name="request_unit">day</field>
+        <field name="leave_validation_type">no_validation</field>
+    </record>
+    <record id="l10n_sk_leave_type_karantena" model="hr.leave.type">
+        <field name="name">Quarantine / Isolation (karanténa)</field>
+        <field name="l10n_sk_payroll_code">PN</field>
+        <field name="country_id" ref="base.sk"/>
+        <field name="company_id" eval="False"/>
+        <field name="requires_allocation">no</field>
+        <field name="request_unit">day</field>
+        <field name="leave_validation_type">no_validation</field>
+    </record>
+</odoo>

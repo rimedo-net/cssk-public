@@ -82,6 +82,22 @@ class TestResendConfirmation(TransactionCase):
             wizard.action_confirm()
         self.assertEqual((safe.state, risky.state), ("error", "error"))
 
+    def test_a_refused_document_is_sent_again_at_once(self):
+        """The access point took it and refused it: nobody has received it."""
+        message = self._message(provider_interchange_id="3821", delivery_refused=True)
+        self.assertFalse(message._needs_resend_confirmation())
+        self.assertFalse(message.action_send())
+        self.assertEqual(message.state, "queued")
+        self.assertFalse(message.provider_interchange_id)
+        self.assertFalse(message.delivery_refused)
+        self.assertTrue(message.message_ids.filtered(lambda m: "3821" in (m.body or "")))
+
+    def test_a_refused_document_with_a_send_in_doubt_needs_confirmation(self):
+        message = self._message(
+            provider_interchange_id="3821", delivery_refused=True,
+            send_started_at=fields.Datetime.now())
+        self.assertTrue(message._needs_resend_confirmation())
+
     def test_a_message_that_never_left_is_sent_at_once(self):
         message = self._message(state="draft")
         self.assertFalse(message.action_send())

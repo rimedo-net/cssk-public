@@ -16,6 +16,15 @@ class AccountMoveSend(models.AbstractModel):
     _inherit = "account.move.send"
 
     @api.model
+    def _get_default_sending_method(self, move) -> str:
+        """Odoo 18 asks for one method only (the plural below is 19's): the
+        e-invoice, wherever it applies. A contact whose own choice is another
+        method does not route to Peppol, so that choice is not overridden."""
+        if self._is_applicable_to_move("edi_peppol", move):
+            return "edi_peppol"
+        return super()._get_default_sending_method(move)
+
+    @api.model
     def _get_default_sending_methods(self, move) -> set:
         methods = super()._get_default_sending_methods(move)
         if self._is_applicable_to_move("edi_peppol", move):
@@ -50,13 +59,17 @@ class AccountMoveSend(models.AbstractModel):
             if ("edi_peppol" not in invoice_data.get("sending_methods", ())
                     or not self._is_applicable_to_move("edi_peppol", invoice)):
                 continue
-            sent = invoice.peppol_message_ids.filtered(
-                lambda m: m.direction == "out" and m.state in ("queued", "sending", "sent"))
-            if sent:
-                continue  # already on its way, e.g. auto-sent when posted
             try:
+                # Whoever may send the invoice may send it through Peppol;
+                # the EDI groups are about the messages themselves.
+                invoice.check_access("write")
+                sudo_invoice = invoice.sudo()
+                if sudo_invoice.peppol_message_ids.filtered(
+                        lambda m: m.direction == "out"
+                        and m.state in ("queued", "sending", "sent")):
+                    continue  # already on its way, e.g. auto-sent when posted
                 with self.env.cr.savepoint():
-                    invoice._peppol_emit(queue_send=True)
+                    sudo_invoice._peppol_emit(queue_send=True)
             except Exception as error:  # noqa: BLE001 - shown in the wizard
                 previous = invoice_data.get("error")
                 errors = ([previous["error_title"]] + previous.get("errors", [])

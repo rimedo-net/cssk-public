@@ -8,6 +8,59 @@ Versioning follows the Odoo manifest (``19.0.x.y.z``); format follows Keep a Cha
 [Unreleased]
 ------------
 
+[18.0.1.8.5] — 2026-12-16
+-------------------------
+
+Fixed
+~~~~~
+
+- **What the send cron writes is in the language of the company**: the
+  error, the history line and the To-Do used to be in OdooBot's English.
+- **Peppol Response…** has no decision filled in; it used to offer *Rejected*.
+- The note that a document is already being sent names its status in the
+  user's language. *Check on Peppol* on an invoice is translated.
+- The status badge of the e-invoice is in the user's language, as on 19.0.
+
+[18.0.1.8.4] — 2026-12-16
+-------------------------
+
+Fixed
+~~~~~
+
+- **A response to the supplier that did not leave** is told to whoever sent
+  it, under its own name; it used to be "e-invoice not delivered" for the
+  salesperson of the bill. While queued, the history says the response is
+  prepared for sending, with its name in the user's language.
+
+[18.0.1.8.3] — 2026-12-16
+-------------------------
+
+Fixed
+~~~~~
+
+- *Send & Print* on Odoo 18 offers the e-invoice as the default where it applies.
+  Until now it stayed on e-mail, so only the PDF left.
+
+[18.0.1.8.2] — 2026-12-15
+-------------------------
+
+Fixed
+~~~~~
+
+- *Send via Peppol* works for an EDI User, who may only read EDI messages.
+
+[18.0.1.8.1] — 2026-12-15
+-------------------------
+
+Fixed
+~~~~~
+
+- Sending needs no EDI group: whoever may send the invoice may send it via Peppol.
+- A refused invoice goes out again with its corrected content, also from *Send*
+  on the EDI message.
+- A problem with automatic sending no longer keeps the invoice from being posted.
+- The settings migration has an 18.0 number, so it runs on 18.0.
+
 [18.0.1.8.0] — 2026-12-02
 -------------------------
 
